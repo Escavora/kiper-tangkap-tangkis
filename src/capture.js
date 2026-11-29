@@ -19,7 +19,19 @@ export const VIDEO_CONSTRAINTS = {
  * }>}
  */
 export async function startCapture(videoEl) {
-  // TODO
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: VIDEO_CONSTRAINTS,
+    // Auto gain flattens volume spikes, which would hide shouts from the RMS check.
+    audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+  });
+
+  videoEl.srcObject = stream;
+  await videoEl.play();
+
+  const audioContext = new AudioContext();
+  const micSource = audioContext.createMediaStreamSource(stream);
+
+  return { stream, audioContext, micSource };
 }
 
 /**
@@ -28,5 +40,6 @@ export async function startCapture(videoEl) {
  * @param {AudioContext} audioContext
  */
 export function stopCapture(stream, audioContext) {
-  // TODO
+  stream.getTracks().forEach((track) => track.stop());
+  audioContext.close();
 }
