@@ -4,7 +4,7 @@ Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarun
 
 > Tugas Besar Sistem Teknologi Multimedia — Aplikasi Filter Interaktif (IF25-40305)
 
-**Demo:** _TODO: link GitHub Pages_
+**Demo:** https://kiper-tangkap-tangkis.vercel.app (cadangan: https://escavora.github.io/kiper-tangkap-tangkis/)
 
 ## Fitur & Efek
 
