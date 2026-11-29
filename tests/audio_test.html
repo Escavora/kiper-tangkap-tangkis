@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tes Audio - Bagian B</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --ink:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8;
+            --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    h2 { font-size: 16px; margin: 0 0 10px; color: var(--accent); }
+    p.sub { color: var(--muted); margin: 0 0 18px; }
+    section { background: var(--card); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    button { background:#334155; color:var(--ink); border:1px solid #475569; border-radius:8px;
+             padding:8px 14px; font:inherit; cursor:pointer; }
+    button:hover:not(:disabled) { background:#475569; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    button.primary { background: var(--accent); color:#0f172a; border-color: var(--accent); font-weight:600; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .meter { position:relative; height:28px; background:#0b1220; border-radius:6px; overflow:hidden; margin:10px 0; }
+    .meter__bar { height:100%; width:0; background: var(--ok); transition: width 50ms linear; }
+    .meter__line { position:absolute; top:0; bottom:0; width:2px; background: var(--bad); }
+    .big { font: 600 28px/1 ui-monospace, Consolas, monospace; }
+    .shout { display:inline-block; padding:4px 10px; border-radius:6px; background:#0b1220; color:var(--muted);
+             font-weight:700; }
+    .shout.on { background: var(--bad); color:#fff; }
+    table { width:100%; border-collapse: collapse; margin-top:10px; font-size:14px; }
+    th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #334155; }
+    th { color: var(--muted); font-weight:500; }
+    .mono { font-family: ui-monospace, Consolas, monospace; }
+    #log { background:#0b1220; border-radius:6px; padding:8px 10px; height:140px; overflow:auto;
+           font:12.5px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); white-space: pre-wrap; }
+    .err { color: var(--bad); } .okc { color: var(--ok); }
+    kbd { background:#0b1220; border:1px solid #475569; border-radius:4px; padding:0 5px; font-size:12px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Tes Audio (Bagian B)</h1>
+  <p class="sub">Halaman tes pribadi untuk <span class="mono">src/audio_fx.js</span>, tanpa menunggu bagian A dan C.
+    Pakai headset kalau ada.</p>
+
+  <section>
+    <h2>1. Mulai</h2>
+    <div class="row">
+      <button id="btn-start" class="primary">Mulai (izinkan mic)</button>
+      <span id="status" class="mono">Belum mulai</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. B1: Volume mic + deteksi teriakan</h2>
+    <div class="row" style="justify-content:space-between">
+      <div>RMS: <span id="rms" class="big">0.000</span></div>
+      <span id="shout" class="shout">TERIAK!</span>
+      <div>Teriakan terdeteksi: <span id="shout-count" class="big">0</span></div>
+    </div>
+    <div class="meter"><div id="bar" class="meter__bar"></div><div id="line" class="meter__line"></div></div>
+    <div class="row">
+      <label for="threshold">Batas teriakan:</label>
+      <input id="threshold" type="range" min="0.01" max="0.5" step="0.005">
+      <span id="threshold-val" class="mono"></span>
+      <button id="btn-reset-count">Reset hitungan</button>
+    </div>
+
+    <h2 style="margin-top:16px">Ukur RMS (untuk catatan di Issue #10)</h2>
+    <div class="row">
+      <select id="measure-label">
+        <option>Diam</option><option>Bicara biasa</option><option>Teriak</option>
+      </select>
+      <button id="btn-measure" disabled>Ukur 3 detik</button>
+      <span id="measure-status" class="mono"></span>
+    </div>
+    <table>
+      <thead><tr><th>Kondisi</th><th>Rata-rata RMS</th><th>Puncak RMS</th></tr></thead>
+      <tbody id="measure-body"></tbody>
+    </table>
+    <div class="row" style="margin-top:10px">
+      <button id="btn-copy" disabled>Salin hasil (untuk Issue #10)</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>3. B4: Bunyi tangkap dan tangkis</h2>
+    <div class="row">
+      <button id="btn-catch" disabled>Tangkap "dug" <kbd>C</kbd></button>
+      <button id="btn-parry" disabled>Tangkis "plak" <kbd>P</kbd></button>
+      <button id="btn-spam" disabled>Tes beruntun (10x acak)</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Log</h2>
+    <div id="log"></div>
+  </section>
+</main>
+
+<script type="module">
+import * as Audio from '../src/audio_fx.js';
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toFixed(3);
+let engine = null;
+let threshold = Audio.SHOUT_THRESHOLD ?? 0.15;
+let shoutCount = 0;
+let measuring = null;
+const results = [];
+
+function log(msg, cls = '') {
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  $('log').prepend(line);
+}
+
+/** Memanggil fungsi audio_fx dan menampilkan error-nya di Log. */
+function call(name, ...args) {
+  try {
+    const fn = Audio[name];
+    if (typeof fn !== 'function') throw new Error(`${name} tidak ada di audio_fx.js`);
+    return fn(...args);
+  } catch (e) {
+    log(`${name}: ${e.message}`, 'err');
+    console.error(e);
+    return undefined;
+  }
+}
+
+function setThreshold(v) {
+  threshold = v;
+  $('threshold').value = v;
+  $('threshold-val').textContent = fmt(v);
+  $('line').style.left = `${Math.min(v / 0.5, 1) * 100}%`;
+}
+setThreshold(threshold);
+$('threshold').oninput = (e) => setThreshold(parseFloat(e.target.value));
+
+$('btn-start').onclick = async () => {
+  $('btn-start').disabled = true;
+  try {
+    const ctx = new AudioContext();
+    // Disamakan dengan setting mic di capture.js (milik A).
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+    });
+    await ctx.resume();
+    const micSource = ctx.createMediaStreamSource(stream);
+    engine = call('createAudioEngine', ctx, micSource);
+    if (!engine) {
+      $('status').textContent = 'createAudioEngine() belum mengembalikan engine (masih TODO?)';
+      log('createAudioEngine() mengembalikan undefined', 'err');
+      return;
+    }
+    $('status').textContent = `Jalan (sample rate ${ctx.sampleRate} Hz)`;
+    log('Engine siap. Coba bicara dan teriak.', 'okc');
+    for (const id of ['btn-measure', 'btn-catch', 'btn-parry', 'btn-spam']) $(id).disabled = false;
+    requestAnimationFrame(tick);
+  } catch (e) {
+    $('btn-start').disabled = false;
+    $('status').textContent = 'Gagal: ' + e.message;
+    log('Gagal mulai: ' + e.message, 'err');
+  }
+};
+
+function tick(now) {
+  const rms = call('getRms', engine.analyser);
+  if (typeof rms === 'number') {
+    $('rms').textContent = fmt(rms);
+    $('bar').style.width = `${Math.min(rms / 0.5, 1) * 100}%`;
+    const loud = call('isShout', rms, threshold);
+    $('bar').style.background = loud ? 'var(--bad)' : rms > threshold * 0.6 ? 'var(--warn)' : 'var(--ok)';
+    $('shout').classList.toggle('on', !!loud);
+    if (call('detectShout', engine, rms, threshold, now)) {
+      shoutCount++;
+      $('shout-count').textContent = shoutCount;
+      log(`Teriakan terdeteksi (RMS ${fmt(rms)})`);
+    }
+    if (measuring) {
+      measuring.sum += rms; measuring.n++; measuring.peak = Math.max(measuring.peak, rms);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+$('btn-reset-count').onclick = () => { shoutCount = 0; $('shout-count').textContent = '0'; };
+
+$('btn-measure').onclick = () => {
+  const label = $('measure-label').value;
+  measuring = { sum: 0, n: 0, peak: 0 };
+  $('btn-measure').disabled = true;
+  let left = 3;
+  $('measure-status').textContent = `Mengukur "${label}"... ${left}`;
+  const timer = setInterval(() => {
+    left--;
+    if (left > 0) { $('measure-status').textContent = `Mengukur "${label}"... ${left}`; return; }
+    clearInterval(timer);
+    const r = { label, avg: measuring.sum / Math.max(measuring.n, 1), peak: measuring.peak };
+    measuring = null;
+    results.push(r);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.label}</td><td class="mono">${fmt(r.avg)}</td><td class="mono">${fmt(r.peak)}</td>`;
+    $('measure-body').append(tr);
+    $('measure-status').textContent = 'Selesai';
+    $('btn-measure').disabled = false;
+    $('btn-copy').disabled = false;
+    log(`Ukur ${r.label}: rata-rata ${fmt(r.avg)}, puncak ${fmt(r.peak)}`);
+  }, 1000);
+};
+
+$('btn-copy').onclick = async () => {
+  const lines = ['| Kondisi | Rata-rata RMS | Puncak RMS |', '|---|---|---|',
+    ...results.map((r) => `| ${r.label} | ${fmt(r.avg)} | ${fmt(r.peak)} |`),
+    '', `Batas teriakan yang dipilih: ${fmt(threshold)}`,
+    `Browser: ${navigator.userAgent.includes('Firefox') ? 'Firefox' : 'Chrome/lainnya'}`];
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    log('Hasil disalin. Tempel di komentar Issue #10.', 'okc');
+  } catch {
+    log(lines.join('\n'));
+  }
+};
+
+const catchSound = () => { call('playCatchSound', engine); log('playCatchSound()'); };
+const parrySound = () => { call('playParrySound', engine); log('playParrySound()'); };
+$('btn-catch').onclick = catchSound;
+$('btn-parry').onclick = parrySound;
+$('btn-spam').onclick = () => {
+  for (let i = 0; i < 10; i++) {
+    setTimeout(() => (Math.random() < 0.5 ? catchSound : parrySound)(), i * 70);
+  }
+};
+document.addEventListener('keydown', (e) => {
+  if (!engine || e.repeat) return;
+  if (e.key.toLowerCase() === 'c') catchSound();
+  if (e.key.toLowerCase() === 'p') parrySound();
+});
+</script>
+</body>
+</html>
