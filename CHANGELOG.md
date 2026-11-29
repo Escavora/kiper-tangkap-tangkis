@@ -27,6 +27,10 @@ How to update:
 
 ### Added
 
+- `2026-11-29 13:25 WIB` — Audio test page for mic volume, shout detection, and
+  catch/parry sounds (9648385, @ElfaNovianaa)
+- `2026-11-29 13:25 WIB` — Catch ("dug") and parry ("plak") sound effects (544ffd0, @ElfaNovianaa)
+- `2026-11-29 13:25 WIB` — Mic volume (RMS) reading and shout detection (544ffd0, @ElfaNovianaa)
 - `2026-11-29 13:08 WIB` — Hand detection with MediaPipe Hand Landmarker, tracking
   up to two hands per frame (3c027cc, @Escavora)
 - `2026-11-29 13:08 WIB` — Webcam and microphone capture (cc35be3, @Escavora)
