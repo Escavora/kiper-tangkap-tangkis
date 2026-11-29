@@ -27,8 +27,10 @@ How to update:
 
 ### Added
 
-- `2026-11-29 13:29 WIB` — Live demo on Vercel, with GitHub Pages as a fallback
-  link (1e5ec0b, @Escavora)
+- `2026-11-29 13:35 WIB` — Mulai button opens the camera and shows the mirrored
+  webcam with hand landmarks, FPS, and latency (42ad55c, @Escavora)
+- `2026-11-29 13:35 WIB` — Live demo on Vercel, with GitHub Pages as a fallback
+  link (144e2a4, @Escavora)
 - `2026-11-29 13:25 WIB` — Audio test page for mic volume, shout detection, and
   catch/parry sounds (9648385, @ElfaNovianaa)
 - `2026-11-29 13:25 WIB` — Catch ("dug") and parry ("plak") sound effects (544ffd0, @ElfaNovianaa)
