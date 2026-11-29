@@ -3,6 +3,15 @@
  * and helpers to derive palm center, hand size, openness, and velocity.
  */
 
+import {
+  FilesetResolver,
+  HandLandmarker,
+} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs';
+
+const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm';
+const MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
 /** Landmark indices used to compute the palm center. */
 export const PALM_LANDMARKS = [0, 5, 9, 17];
 
@@ -17,7 +26,20 @@ export const MAX_LOST_FRAMES = 2;
  * @returns {Promise<object>} HandLandmarker instance
  */
 export async function initHandLandmarker() {
-  // TODO
+  const vision = await FilesetResolver.forVisionTasks(WASM_URL);
+  const options = (delegate) => ({
+    baseOptions: { modelAssetPath: MODEL_URL, delegate },
+    runningMode: 'VIDEO',
+    // Two hands so a two-palm clamp on the ball can count as a catch.
+    numHands: 2,
+  });
+
+  try {
+    return await HandLandmarker.createFromOptions(vision, options('GPU'));
+  } catch {
+    // Some laptops lack WebGL2 support for the GPU delegate.
+    return HandLandmarker.createFromOptions(vision, options('CPU'));
+  }
 }
 
 /**
@@ -28,7 +50,9 @@ export async function initHandLandmarker() {
  * @returns {Array<Array<{x: number, y: number, z: number}>>} landmarks per hand
  */
 export function detectHands(landmarker, videoEl, timestamp) {
-  // TODO
+  // No decoded frame yet (HAVE_CURRENT_DATA = 2), so there is nothing to detect.
+  if (videoEl.readyState < 2) return [];
+  return landmarker.detectForVideo(videoEl, timestamp).landmarks;
 }
 
 /**
