@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!--
 How to update:
-- Add entries under [Unreleased] in the same PR as the change.
+- Add entries under [Unreleased] in a `docs(changelog)` commit right after
+  the change commit, and push both together.
 - Use only the relevant sections: Added, Changed, Deprecated, Removed, Fixed, Security.
-- Entry format: `YYYY-MM-DD HH:MM WIB` — description (#PR or hash, @github-username)
+- Entry format: `YYYY-MM-DD HH:MM WIB` — description (short hash, @github-username)
+  - Older entries that reference a PR number, e.g. (#1), stay as they are.
   - Timestamp = commit time of the change (last commit if it spans several).
     Get it with:
       git log -1 --format=%ci <commit>
