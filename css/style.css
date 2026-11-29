@@ -31,8 +31,6 @@ body {
   display: block;
   max-width: 100%;
   height: auto;
-  /* Mirror so movement feels natural to the player */
-  transform: scaleX(-1);
 }
 
 .controls {
