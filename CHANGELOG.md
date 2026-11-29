@@ -27,6 +27,9 @@ How to update:
 
 ### Added
 
+- `2026-11-29 13:08 WIB` — Hand detection with MediaPipe Hand Landmarker, tracking
+  up to two hands per frame (3c027cc, @Escavora)
+- `2026-11-29 13:08 WIB` — Webcam and microphone capture (cc35be3, @Escavora)
 - `2026-11-23 19:30 WIB` — Project structure based on the proposal's module design:
   `capture`, `landmark`, `audio_fx`, `video_fx`, `recorder`, and `game` modules
   wired from `main.js` (#1, @Escavora)
