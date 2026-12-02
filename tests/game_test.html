@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tes Game - Bagian C</title>
+  <style>
+    body { margin:0; background:#0f1a14; color:#f2f2f2; font:15px/1.5 system-ui, sans-serif; }
+    main { max-width:700px; margin:0 auto; padding:20px 16px 40px; }
+    canvas { width:100%; max-width:640px; display:block; background:#2e7d32; border-radius:8px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0; }
+    button { background:#334155; color:#fff; border:1px solid #475569; border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; }
+    #log { background:#0b1220; border-radius:8px; padding:10px; height:180px; overflow:auto; font:13px ui-monospace, Consolas, monospace; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Tes Game (C1, C2, C7)</h1>
+  <p>Cek: peluit bunyi dari kiri/kanan sebelum bola, bola membesar, lingkaran target muncul saat skala 0,8–1,0. Pakai headphone untuk merasakan stereo.</p>
+  <canvas id="c" width="640" height="480"></canvas>
+  <div class="row">
+    <button id="start">Mulai</button>
+    <button id="reset">Reset</button>
+    <span id="info"></span>
+  </div>
+  <div id="log"></div>
+</main>
+
+<script type="module">
+  import { createGame, resetRound, update, EVENTS, HIT_ZONE } from '../src/game.js';
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const logEl = document.getElementById('log');
+  const infoEl = document.getElementById('info');
+
+  const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = src; });
+  const [ball, goal, gloveOpen, gloveFist] = await Promise.all([
+    load('../assets/sprites/bola.png'),
+    load('../assets/sprites/gawang.jpg'),
+    load('../assets/sprites/sarung-tangan-terbuka.png'),
+    load('../assets/sprites/sarung-tangan-mengepal.png'),
+  ]);
+
+  const game = createGame();
+  let running = false;
+  let audioCtx = null;
+  let last = performance.now();
+
+  function log(text) {
+    logEl.insertAdjacentHTML('afterbegin', `<div>${text}</div>`);
+  }
+
+  function beep(pan, freq) {
+    if (!audioCtx) audioCtx = new AudioContext();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const panner = audioCtx.createStereoPanner();
+    panner.pan.value = pan;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+    osc.connect(gain).connect(panner).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.3);
+  }
+
+  function draw() {
+    const { width, height } = canvas;
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(goal, width * 0.2, height * 0.12, width * 0.6, height * 0.3);
+
+    const b = game.ball;
+    if (b.active) {
+      const size = 160 * b.scale;
+      if (b.inHitZone) {
+        ctx.strokeStyle = '#ffeb3b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, size * 0.65, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.drawImage(ball, b.x - size / 2, b.y - size / 2, size, size * (ball.height / ball.width));
+    }
+
+    // Pratinjau sarung (open/fist) untuk cek sprite
+    ctx.drawImage(gloveOpen, 10, height - 110, 150, 100);
+    ctx.drawImage(gloveFist, 170, height - 110, 150, 100);
+
+    infoEl.textContent = `fase: ${game.phase} | skala: ${b.scale.toFixed(2)} | zona: ${b.inHitZone}`;
+  }
+
+  function loop(now) {
+    const dt = Math.min(now - last, 50);
+    last = now;
+    if (running) {
+      for (const e of update(game, null, { rms: 0 }, dt)) {
+        log(`${e.type} ${e.payload ? JSON.stringify(e.payload) : ''}`);
+        if (e.type === EVENTS.WHISTLE) beep(e.payload.pan, 1800);
+        if (e.type === EVENTS.GOAL) beep(0, 180);
+      }
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('start').onclick = () => { running = true; log(`mulai (zona ${HIT_ZONE.min}-${HIT_ZONE.max})`); };
+  document.getElementById('reset').onclick = () => { running = false; resetRound(game); logEl.innerHTML = ''; };
+  resetRound(game);
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
