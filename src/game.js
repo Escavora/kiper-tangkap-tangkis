@@ -29,8 +29,11 @@ export const KICK_DELAY_MS = { min: 1500, max: 3500 };
 /** Kick target x range as a fraction of canvas width. */
 export const TARGET_X_RANGE = { min: 0.15, max: 0.85 };
 
-/** Ball start position (fraction of canvas height) before it is kicked. */
-export const BALL_PATH = { startY: 0.35 };
+/** Time for the ball to travel from far away (scale startScale) to the screen (scale 1). */
+export const BALL_FLIGHT_MS = 1600;
+
+/** Ball path: starts small near the horizon, ends at the target (fractions of canvas height). */
+export const BALL_PATH = { startScale: 0.2, startY: 0.35, endY: 0.65 };
 
 /** Game event types emitted by update(). */
 export const EVENTS = {
@@ -131,7 +134,27 @@ export function update(game, hand, audio, dt) {
     return events;
   }
 
-  // phase === 'flying': ball movement and hit zone are added in C2.
+  // phase === 'flying': the ball grows toward the screen.
+  game.flightMs += dt;
+  const t = Math.min(game.flightMs / BALL_FLIGHT_MS, 1);
+  const { ball, kick } = game;
+
+  ball.scale = BALL_PATH.startScale + (1 - BALL_PATH.startScale) * t;
+  ball.x = width / 2 + (kick.targetX - width / 2) * t;
+  ball.y = height * (BALL_PATH.startY + (BALL_PATH.endY - BALL_PATH.startY) * t);
+  ball.inHitZone = ball.scale >= HIT_ZONE.min && ball.scale <= HIT_ZONE.max;
+
+  // TODO (C3): check catch/parry against `hand` while ball.inHitZone.
+  // TODO (C4): shout power-up from `audio.rms`.
+
+  if (t >= 1) {
+    // Ball reached the screen without being stopped.
+    ball.active = false;
+    ball.inHitZone = false;
+    events.push({ type: EVENTS.GOAL, payload: { side: kick.side } });
+    scheduleKick(game, width, height);
+  }
+
   return events;
 }
 
