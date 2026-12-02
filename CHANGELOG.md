@@ -27,6 +27,12 @@ How to update:
 
 ### Added
 
+- `2026-12-02 21:07 WIB` — Glove (open and fist), ball, and goal sprites resized
+  for the canvas (537832c, @Hypo)
+- `2026-12-02 21:07 WIB` — Ball flies toward the screen and enters the hit zone at
+  scale 0.8–1.0 (095859b, @Hypo)
+- `2026-12-02 21:07 WIB` — Game state, round reset, and random kick scheduling with
+  a whistle 0.5 s before each kick (0be91cc, @Hypo)
 - `2026-11-29 13:35 WIB` — Mulai button opens the camera and shows the mirrored
   webcam with hand landmarks, FPS, and latency (42ad55c, @Escavora)
 - `2026-11-29 13:35 WIB` — Live demo on Vercel, with GitHub Pages as a fallback
