@@ -23,6 +23,15 @@ export const SHOUT = {
 /** Whistle cue plays this long before each kick. */
 export const WHISTLE_LEAD_MS = 500;
 
+/** Random delay before each kick (must be >= WHISTLE_LEAD_MS). */
+export const KICK_DELAY_MS = { min: 1500, max: 3500 };
+
+/** Kick target x range as a fraction of canvas width. */
+export const TARGET_X_RANGE = { min: 0.15, max: 0.85 };
+
+/** Ball start position (fraction of canvas height) before it is kicked. */
+export const BALL_PATH = { startY: 0.35 };
+
 /** Game event types emitted by update(). */
 export const EVENTS = {
   WHISTLE: 'whistle',
@@ -37,7 +46,22 @@ export const EVENTS = {
  * @returns {object} initial game state
  */
 export function createGame() {
-  // TODO
+  return {
+    score: 0,
+    shoutsLeft: SHOUT.MAX_PER_ROUND,
+    /** 'idle' (no kick scheduled) | 'waiting' (before kick) | 'flying' (ball in flight) */
+    phase: 'idle',
+    /** Per-player thresholds, filled in by calibrate() (A5). */
+    calibration: { openMin: null, fistMax: null },
+    /** Pseudo-3D ball: x/y in canvas pixels, scale 0..1 (1 = reaches the screen). */
+    ball: { x: 0, y: 0, scale: 0, active: false, inHitZone: false },
+    /** Current kick: target x in pixels, side ('left' | 'right'), pan in -1..1. */
+    kick: null,
+    waitMs: 0,
+    flightMs: 0,
+    whistleFired: false,
+    canvas: { width: 640, height: 480 },
+  };
 }
 
 /**
@@ -55,8 +79,22 @@ export function calibrate(game, pose, openness) {
  * @param {object} game
  * @param {number} canvasWidth
  */
-export function scheduleKick(game, canvasWidth) {
-  // TODO
+export function scheduleKick(game, canvasWidth, canvasHeight = canvasWidth * 0.75) {
+  game.canvas = { width: canvasWidth, height: canvasHeight };
+
+  const targetX = canvasWidth * (TARGET_X_RANGE.min + Math.random() * (TARGET_X_RANGE.max - TARGET_X_RANGE.min));
+  game.kick = {
+    targetX,
+    side: targetX < canvasWidth / 2 ? 'left' : 'right',
+    // Same formula as the proposal: pan = (x_target / width) * 2 - 1.
+    pan: (targetX / canvasWidth) * 2 - 1,
+  };
+
+  game.phase = 'waiting';
+  game.waitMs = KICK_DELAY_MS.min + Math.random() * (KICK_DELAY_MS.max - KICK_DELAY_MS.min);
+  game.flightMs = 0;
+  game.whistleFired = false;
+  game.ball = { x: canvasWidth / 2, y: canvasHeight * BALL_PATH.startY, scale: 0, active: false, inHitZone: false };
 }
 
 /**
@@ -68,10 +106,43 @@ export function scheduleKick(game, canvasWidth) {
  * @returns {Array<{type: string, payload?: object}>}
  */
 export function update(game, hand, audio, dt) {
-  // TODO
+  const events = [];
+  const { width, height } = game.canvas;
+
+  if (game.phase === 'idle') {
+    scheduleKick(game, width, height);
+    return events;
+  }
+
+  if (game.phase === 'waiting') {
+    game.waitMs -= dt;
+
+    if (!game.whistleFired && game.waitMs <= WHISTLE_LEAD_MS) {
+      game.whistleFired = true;
+      events.push({ type: EVENTS.WHISTLE, payload: { side: game.kick.side, pan: game.kick.pan } });
+    }
+
+    if (game.waitMs <= 0) {
+      game.phase = 'flying';
+      game.flightMs = 0;
+      game.ball.active = true;
+      events.push({ type: EVENTS.KICK, payload: { side: game.kick.side, pan: game.kick.pan } });
+    }
+    return events;
+  }
+
+  // phase === 'flying': ball movement and hit zone are added in C2.
+  return events;
 }
 
 /** Resets score and shout counter for a new round. */
 export function resetRound(game) {
-  // TODO
+  game.score = 0;
+  game.shoutsLeft = SHOUT.MAX_PER_ROUND;
+  game.phase = 'idle';
+  game.kick = null;
+  game.waitMs = 0;
+  game.flightMs = 0;
+  game.whistleFired = false;
+  game.ball = { x: 0, y: 0, scale: 0, active: false, inHitZone: false };
 }
