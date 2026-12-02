@@ -27,6 +27,8 @@ How to update:
 
 ### Added
 
+- `2026-12-02 21:37 WIB` — Game logic test (`node tests/game_sim.mjs`) and a browser
+  test page for the whistle pan, ball growth, and hit zone (a592c00, @RomualdusHaryPrabowo)
 - `2026-12-02 21:07 WIB` — Glove (open and fist), ball, and goal sprites resized
   for the canvas (537832c, @RomualdusHaryPrabowo)
 - `2026-12-02 21:07 WIB` — Ball flies toward the screen and enters the hit zone at
