@@ -1,4 +1,4 @@
-# Logbook: Hypo (@Hypo)
+# Logbook: Romualdus Hary Prabowo (@RomualdusHaryPrabowo)
 
 Bagian: **C, Game & Visual**
 
