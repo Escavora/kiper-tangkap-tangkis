@@ -40,4 +40,4 @@ Bagian: **A, Vision & Integrasi**
 - Kendala:
   - Ambang ayunan cepat untuk tangkis belum bisa dipatok, angka kecepatan berganti
     terlalu cepat untuk dibaca puncaknya
-- Rencana: tes A3 bersama teman di link Vercel lalu tutup #5, lanjut A4 (#6)
+- Rencana: tes A3 bersama anggota kelompok di link Vercel lalu tutup #5, lanjut A4 (#6)
