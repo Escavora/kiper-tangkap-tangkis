@@ -29,11 +29,19 @@ export const KICK_DELAY_MS = { min: 1500, max: 3500 };
 /** Kick target x range as a fraction of canvas width. */
 export const TARGET_X_RANGE = { min: 0.15, max: 0.85 };
 
-/** Time for the ball to travel from far away (scale startScale) to the screen (scale 1). */
-export const BALL_FLIGHT_MS = 1600;
+/** Kick target y range as a fraction of canvas height, centred on BALL_PATH.startY. */
+export const TARGET_Y_RANGE = { min: 0.15, max: 0.75 };
 
-/** Ball path: starts small near the horizon, ends at the target (fractions of canvas height). */
-export const BALL_PATH = { startScale: 0.2, startY: 0.35, endY: 0.65 };
+/**
+ * Random time for the ball to travel from far away (scale startScale) to the screen (scale 1).
+ * The hit zone is the last quarter of it, so min 1200 still leaves 300 ms to react.
+ */
+export const BALL_FLIGHT_MS = { min: 1200, max: 2000 };
+
+/** Ball path: starts small near the horizon (startY is a fraction of canvas height). */
+export const BALL_PATH = { startScale: 0.2, startY: 0.45 };
+
+const randomIn = ({ min, max }) => min + Math.random() * (max - min);
 
 /** Game event types emitted by update(). */
 export const EVENTS = {
@@ -85,16 +93,18 @@ export function calibrate(game, pose, openness) {
 export function scheduleKick(game, canvasWidth, canvasHeight = canvasWidth * 0.75) {
   game.canvas = { width: canvasWidth, height: canvasHeight };
 
-  const targetX = canvasWidth * (TARGET_X_RANGE.min + Math.random() * (TARGET_X_RANGE.max - TARGET_X_RANGE.min));
+  const targetX = canvasWidth * randomIn(TARGET_X_RANGE);
   game.kick = {
     targetX,
+    targetY: canvasHeight * randomIn(TARGET_Y_RANGE),
+    durationMs: randomIn(BALL_FLIGHT_MS),
     side: targetX < canvasWidth / 2 ? 'left' : 'right',
     // Same formula as the proposal: pan = (x_target / width) * 2 - 1.
     pan: (targetX / canvasWidth) * 2 - 1,
   };
 
   game.phase = 'waiting';
-  game.waitMs = KICK_DELAY_MS.min + Math.random() * (KICK_DELAY_MS.max - KICK_DELAY_MS.min);
+  game.waitMs = randomIn(KICK_DELAY_MS);
   game.flightMs = 0;
   game.whistleFired = false;
   game.ball = { x: canvasWidth / 2, y: canvasHeight * BALL_PATH.startY, scale: 0, active: false, inHitZone: false };
@@ -136,12 +146,13 @@ export function update(game, hand, audio, dt) {
 
   // phase === 'flying': the ball grows toward the screen.
   game.flightMs += dt;
-  const t = Math.min(game.flightMs / BALL_FLIGHT_MS, 1);
   const { ball, kick } = game;
+  const t = Math.min(game.flightMs / kick.durationMs, 1);
 
   ball.scale = BALL_PATH.startScale + (1 - BALL_PATH.startScale) * t;
   ball.x = width / 2 + (kick.targetX - width / 2) * t;
-  ball.y = height * (BALL_PATH.startY + (BALL_PATH.endY - BALL_PATH.startY) * t);
+  const startY = height * BALL_PATH.startY;
+  ball.y = startY + (kick.targetY - startY) * t;
   ball.inHitZone = ball.scale >= HIT_ZONE.min && ball.scale <= HIT_ZONE.max;
 
   // TODO (C3): check catch/parry against `hand` while ball.inHitZone.

@@ -27,11 +27,30 @@ kicks.forEach((k, i) => {
   assert.equal(k.payload.pan < 0, k.payload.side === 'left');
 });
 
-// C2: bola terbang BALL_FLIGHT_MS lalu kebobolan, zona tangkap di skala 0,8-1,0
+// C2: bola terbang selama rentang BALL_FLIGHT_MS lalu kebobolan, zona tangkap di skala 0,8-1,0
 goals.forEach((g, i) => {
   const flight = g.t - kicks[i].t;
-  assert.ok(Math.abs(flight - G.BALL_FLIGHT_MS) <= FRAME * 2, `terbang ${flight}ms`);
+  const { min, max } = G.BALL_FLIGHT_MS;
+  assert.ok(flight >= min - FRAME * 2 && flight <= max + FRAME * 2, `terbang ${flight}ms`);
 });
+
+// Tempo dan tinggi sasaran diacak, dan bola berakhir tepat di sasaran
+const durations = new Set();
+const directions = new Set();
+for (let i = 0; i < 200; i++) {
+  const g = G.createGame();
+  G.scheduleKick(g, 640, 480);
+  const { durationMs, targetX, targetY } = g.kick;
+  durations.add(durationMs);
+  directions.add(targetY < 480 * G.BALL_PATH.startY ? 'atas' : 'bawah');
+  assert.ok(durationMs >= G.BALL_FLIGHT_MS.min && durationMs <= G.BALL_FLIGHT_MS.max);
+  assert.ok(targetY >= 480 * G.TARGET_Y_RANGE.min && targetY <= 480 * G.TARGET_Y_RANGE.max);
+  G.update(g, null, { rms: 0 }, g.waitMs);
+  G.update(g, null, { rms: 0 }, durationMs - 1);
+  assert.ok(Math.abs(g.ball.x - targetX) < 1 && Math.abs(g.ball.y - targetY) < 1);
+}
+assert.ok(durations.size > 1, 'tempo bola bervariasi');
+assert.equal(directions.size, 2, 'bola bisa ke atas dan ke bawah');
 
 const g2 = G.createGame();
 G.resetRound(g2);
