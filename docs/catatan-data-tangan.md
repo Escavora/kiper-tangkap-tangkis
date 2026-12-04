@@ -67,3 +67,11 @@ tinggal menerima array tangan di parameter kedua.
   `isOpen = openness > 0.6`.
 - **C6:** `triggerGoalShake` sudah dipanggil saat `goal`. `spawnParticles` belum,
   karena isi payload event `parry` ditentukan di C3.
+
+## Perubahan gerak bola (C2)
+
+- Lama terbang diacak per tendangan: `BALL_FLIGHT_MS` sekarang `{ min, max }`.
+  Nilai tendangan yang sedang jalan ada di `game.kick.durationMs`.
+- Tinggi sasaran diacak (`TARGET_Y_RANGE`), tersimpan di `game.kick.targetY`.
+- `BALL_PATH.startY` digeser dari 0.35 ke 0.45 supaya bola bisa naik dan turun,
+  dan `BALL_PATH.endY` sudah dihapus.
