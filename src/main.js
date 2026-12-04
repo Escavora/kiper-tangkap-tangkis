@@ -4,7 +4,7 @@
  */
 
 import { startCapture } from './capture.js';
-import { initHandLandmarker, detectHands } from './landmark.js';
+import { initHandLandmarker, detectHands, createHandTracker } from './landmark.js';
 import { createAudioEngine } from './audio_fx.js';
 import { createRenderer } from './video_fx.js';
 import { createRecorder } from './recorder.js';
@@ -22,6 +22,10 @@ const stats = {
 
 let landmarker = null;
 let lastFrameStart = 0;
+const trackHands = createHandTracker(canvas.width, canvas.height);
+let lastVideoTime = -1;
+let hands = [];
+let tracked = [];
 
 /**
  * Initializes capture, models, audio, and rendering, then starts the loop.
@@ -39,9 +43,14 @@ async function init() {
  */
 function loop(now) {
   const frameStart = performance.now();
-  const hands = detectHands(landmarker, videoEl, now);
+  // The screen refreshes faster than the camera; a repeated frame would read as speed 0.
+  if (videoEl.currentTime !== lastVideoTime) {
+    lastVideoTime = videoEl.currentTime;
+    hands = detectHands(landmarker, videoEl, now);
+    tracked = trackHands(hands);
+  }
   // TODO (M2): analyze audio → update game → render through video_fx
-  drawPreview(hands);
+  drawPreview(hands, tracked);
   updateStats(frameStart, performance.now());
   requestAnimationFrame(loop);
 }
@@ -66,8 +75,9 @@ function updateStats(frameStart, frameEnd) {
  * shortcut: draws directly instead of through video_fx; replace with drawFrame (C5)
  * and drawHud (A6) once those exist.
  * @param {Array<Array<{x: number, y: number}>>} hands
+ * @param {ReturnType<ReturnType<typeof createHandTracker>>} tracked
  */
-function drawPreview(hands) {
+function drawPreview(hands, tracked) {
   const { width, height } = canvas;
 
   ctx.save();
@@ -92,6 +102,33 @@ function drawPreview(hands) {
     16,
     28,
   );
+
+  tracked.forEach((hand, i) => {
+    // Already mirrored by the tracker, so drawn outside the mirrored context.
+    ctx.strokeStyle = '#ffeb3b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(hand.center.x, hand.center.y, 10, 0, Math.PI * 2);
+    ctx.moveTo(hand.center.x, hand.center.y);
+    ctx.lineTo(
+      hand.center.x + Math.sin(hand.angle) * hand.size,
+      hand.center.y - Math.cos(hand.angle) * hand.size,
+    );
+    ctx.stroke();
+    // Number next to the circle ties it to its row of values.
+    ctx.fillStyle = '#ffeb3b';
+    ctx.fillText(`${i + 1}`, hand.center.x + 14, hand.center.y + 6);
+
+    const top = 40 + i * 32;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillRect(8, top, 280, 28);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(
+      `${i + 1}. Buka: ${hand.openness.toFixed(2)} | Cepat: ${hand.speed.toFixed(2)} | ${((hand.angle * 180) / Math.PI).toFixed(0)}°`,
+      16,
+      top + 20,
+    );
+  });
 }
 
 btnStart.addEventListener('click', async () => {
