@@ -39,6 +39,8 @@ Bagian: **A, Vision & Integrasi**
     serta memperbaiki angka latensi yang loncat-loncat (#6, ac84034)
   - Tes A4 di localhost: bola muncul dan memerah di zona tangkap, volume mic
     terbaca, dua tangan terlacak, FPS lancar
+  - Mengacak kecepatan dan tinggi arah bola supaya tidak monoton, sudah
+    disepakati dengan anggota C (92f04e8)
   - Tes di localhost: keterbukaan sekitar 1,03 saat telapak terbuka dan 0,24 saat
     mengepal
 - Kendala:
