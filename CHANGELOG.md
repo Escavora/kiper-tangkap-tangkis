@@ -27,6 +27,8 @@ How to update:
 
 ### Added
 
+- `2026-12-04 08:44 WIB` — Kicks now run on screen with a placeholder ball, and the preview
+  shows mic volume next to FPS and latency (ac84034, @Escavora)
 - `2026-12-04 08:12 WIB` — Tracking for up to two hands with palm position,
   openness, angle, and speed shown on the preview (1c2ec55, @Escavora)
 - `2026-12-02 21:37 WIB` — Game logic test (`node tests/game_sim.mjs`) and a browser
