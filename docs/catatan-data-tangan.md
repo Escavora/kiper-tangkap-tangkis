@@ -51,3 +51,19 @@ Sebaiknya jadi `update(game, hands, audio, dt)` lalu tiap tangan diperiksa.
 - `openness` sekitar **1,03** saat telapak terbuka dan **0,24** saat mengepal
   (satu orang, satu laptop). Batas per pemain nanti dari kalibrasi (A5).
 - Ambang `speed` untuk ayunan tangkis belum ada, masih harus diukur.
+
+## Sambungan di game loop (A4), untuk C3, C5, dan C6
+
+`src/main.js` sudah memanggil `update(game, tracked, { rms }, dt)`, jadi C3
+tinggal menerima array tangan di parameter kedua.
+
+- **C5:** selama `createRenderer()` belum mengembalikan apa-apa, yang tampil
+  masih preview sementara. Begitu mengembalikan renderer, `main.js` langsung
+  pindah ke `drawFrame`, `drawBall`, `drawGlove`, `drawParticles`, dan
+  `drawHud`. Preview (termasuk FPS) berhenti tampil.
+- `drawFrame` perlu mencerminkan webcam, karena `center` tangan sudah
+  dicerminkan.
+- `drawGlove` menerima `scale = size / 100` (1 = ukuran tangan 100 px) dan
+  `isOpen = openness > 0.6`.
+- **C6:** `triggerGoalShake` sudah dipanggil saat `goal`. `spawnParticles` belum,
+  karena isi payload event `parry` ditentukan di C3.
