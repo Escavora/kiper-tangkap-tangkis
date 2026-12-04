@@ -27,3 +27,17 @@ Bagian: **A, Vision & Integrasi**
   - Mirror kanvas lewat CSS tidak ikut terekam, jadi dipindah ke gambar kanvas (29845c3)
   - Undangan Collaborator anggota C belum bisa diterima (link "Not Found")
 - Rencana: A3 hitung data tangan (#5), lanjut A4 menyambung semua bagian (#6)
+
+## Minggu 3 (3 Des – 9 Des)
+
+- Dikerjakan:
+  - A3: hitung pusat telapak, ukuran, keterbukaan, sudut, dan kecepatan tangan,
+    dengan penghalusan dan posisi terakhir saat hilang (maks. 2 frame) (#5, 1c2ec55)
+  - A3: pelacakan diubah dari satu menjadi dua tangan (#5, 1c2ec55)
+  - Menambah tes `node tests/hand_sim.mjs`
+  - Tes di localhost: keterbukaan sekitar 1,03 saat telapak terbuka dan 0,24 saat
+    mengepal
+- Kendala:
+  - Ambang ayunan cepat untuk tangkis belum bisa dipatok, angka kecepatan berganti
+    terlalu cepat untuk dibaca puncaknya
+- Rencana: tes A3 bersama teman di link Vercel lalu tutup #5, lanjut A4 (#6)
