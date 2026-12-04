@@ -64,4 +64,9 @@ How to update:
 - `2026-11-23 19:25 WIB` — Repository configuration: `.gitignore`, `.gitattributes`,
   and Git LFS for large media (be582ee, @Escavora)
 
+### Changed
+
+- `2026-12-04 08:51 WIB` — Kicks now vary in speed and can rise or drop instead of always
+  dipping at one pace (92f04e8, @Escavora)
+
 [Unreleased]: https://github.com/Escavora/kiper-tangkap-tangkis/commits/main
