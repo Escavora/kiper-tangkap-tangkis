@@ -35,9 +35,13 @@ Bagian: **A, Vision & Integrasi**
     dengan penghalusan dan posisi terakhir saat hilang (maks. 2 frame) (#5, 1c2ec55)
   - A3: pelacakan diubah dari satu menjadi dua tangan (#5, 1c2ec55)
   - Menambah tes `node tests/hand_sim.mjs`
+  - A4: menyambung deteksi tangan, baca mic, update game, dan gambar di satu loop,
+    serta memperbaiki angka latensi yang loncat-loncat (#6, ac84034)
+  - Tes A4 di localhost: bola muncul dan memerah di zona tangkap, volume mic
+    terbaca, dua tangan terlacak, FPS lancar
   - Tes di localhost: keterbukaan sekitar 1,03 saat telapak terbuka dan 0,24 saat
     mengepal
 - Kendala:
   - Ambang ayunan cepat untuk tangkis belum bisa dipatok, angka kecepatan berganti
     terlalu cepat untuk dibaca puncaknya
-- Rencana: tes A3 bersama anggota kelompok di link Vercel lalu tutup #5, lanjut A4 (#6)
+- Rencana: tes A3 dan A4 bersama anggota kelompok di link Vercel lalu tutup #5 dan #6
