@@ -112,6 +112,14 @@
   </section>
 
   <section>
+    <h2>6. B5: Sorak GOOOL saat kebobolan</h2>
+    <div class="row">
+      <button id="btn-goal" disabled>Sorak gol <kbd>G</kbd></button>
+      <span id="goal-status" class="mono">Belum dimuat</span>
+    </div>
+  </section>
+
+  <section>
     <h2>Log</h2>
     <div id="log"></div>
   </section>
@@ -176,7 +184,13 @@ $('btn-start').onclick = async () => {
     $('status').textContent = `Jalan (sample rate ${ctx.sampleRate} Hz)`;
     log('Engine siap. Coba bicara dan teriak.', 'okc');
     for (const id of ['btn-measure', 'btn-catch', 'btn-parry', 'btn-spam', 'btn-echo',
-      'btn-whistle-l', 'btn-whistle-c', 'btn-whistle-r', 'btn-whistle-rand']) $(id).disabled = false;
+      'btn-whistle-l', 'btn-whistle-c', 'btn-whistle-r', 'btn-whistle-rand', 'btn-goal']) $(id).disabled = false;
+    $('goal-status').textContent = 'Memuat...';
+    engine.goalReady?.then((ok) => {
+      $('goal-status').textContent = ok
+        ? `Siap (${engine.goalBuffer.duration.toFixed(2)} detik)` : 'Gagal dimuat, lihat Console';
+      log(ok ? 'Sorak gol termuat' : 'Sorak gol gagal dimuat', ok ? 'okc' : 'err');
+    });
     requestAnimationFrame(tick);
   } catch (e) {
     $('btn-start').disabled = false;
@@ -264,12 +278,16 @@ $('btn-whistle-c').onclick = () => whistle(0);
 $('btn-whistle-r').onclick = () => whistle(1);
 $('btn-whistle-rand').onclick = () => whistle(Math.random() * 2 - 1);
 
+const goal = () => { call('playGoalSound', engine); log('playGoalSound()'); };
+$('btn-goal').onclick = goal;
+
 document.addEventListener('keydown', (e) => {
   if (!engine || e.repeat) return;
   if (e.key.toLowerCase() === 'c') catchSound();
   if (e.key.toLowerCase() === 'p') parrySound();
   if (e.key.toLowerCase() === 'e') echo();
   if (e.key.toLowerCase() === 'w') $('btn-whistle-rand').click();
+  if (e.key.toLowerCase() === 'g') goal();
 });
 </script>
 </body>

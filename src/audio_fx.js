@@ -36,6 +36,20 @@ const WHISTLE_TRILL_DEPTH_HZ = 180;
 const WHISTLE_DURATION = 0.45;
 
 /**
+ * Sorak kebobolan: "goalloop.wav" oleh huubjeroen, CC0,
+ * https://freesound.org/people/huubjeroen/sounds/113698/ (diubah ke MP3).
+ * Alamatnya dihitung dari file ini, jadi jalan dari index.html maupun tests/.
+ */
+const GOAL_SOUND_URL = new URL('../assets/audio/sorak_gol.mp3', import.meta.url);
+
+/** File aslinya pelan (puncak 0,37), jadi dikuatkan sedikit. */
+const GOAL_GAIN = 1.5;
+
+/** Fade di awal dan akhir sorakan (detik), karena file aslinya potongan loop. */
+const GOAL_FADE_IN_S = 0.05;
+const GOAL_FADE_OUT_S = 0.8;
+
+/**
  * Menyusun jalur audio: analyser untuk mic, mixer utama, dan jalur rekaman.
  *
  *   mic → analyser                       (hanya dianalisis)
@@ -69,7 +83,7 @@ export function createAudioEngine(audioContext, micSource) {
 
   const echo = createEchoChain(audioContext, micSource, master);
 
-  return {
+  const engine = {
     ctx: audioContext,
     micSource,
     analyser,
@@ -79,7 +93,11 @@ export function createAudioEngine(audioContext, micSource) {
     echo,
     noiseBuffer: createNoiseBuffer(audioContext, NOISE_SECONDS),
     shout: { active: false, lastAt: -Infinity },
+    goalBuffer: null,
   };
+  // Dimuat di belakang; selesai jauh sebelum gol pertama.
+  engine.goalReady = loadGoalSound(engine);
+  return engine;
 }
 
 /**
@@ -216,9 +234,28 @@ export function playParrySound(engine) {
   playNoiseHit(engine, { type: 'highpass', frequency: 2000, q: 0.8, duration: 0.08, peak: 1 });
 }
 
-/** Bunyi kebobolan: sorakan penonton lawan. */
+/**
+ * Bunyi kebobolan: sorakan penonton lawan dari assets/audio/sorak_gol.mp3.
+ * Kalau file belum termuat (atau gagal dimuat), tidak ada bunyi.
+ * @param {object} engine
+ */
 export function playGoalSound(engine) {
-  // TODO
+  const { ctx, goalBuffer } = engine;
+  if (!goalBuffer) return;
+  const t = ctx.currentTime;
+  const end = t + goalBuffer.duration;
+
+  const source = ctx.createBufferSource();
+  source.buffer = goalBuffer;
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(GOAL_GAIN, t + GOAL_FADE_IN_S);
+  env.gain.setValueAtTime(GOAL_GAIN, end - GOAL_FADE_OUT_S);
+  env.gain.linearRampToValueAtTime(0, end);
+
+  source.connect(env).connect(engine.master);
+  source.start(t);
 }
 
 /**
@@ -257,6 +294,23 @@ function applyEnvelope(env, t, peak, duration) {
   env.gain.setValueAtTime(0.0001, t);
   env.gain.exponentialRampToValueAtTime(peak, t + 0.005);
   env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+}
+
+/**
+ * Memuat dan men-decode file sorak gol ke engine.goalBuffer.
+ * @param {object} engine
+ * @returns {Promise<boolean>} true kalau berhasil
+ */
+async function loadGoalSound(engine) {
+  try {
+    const response = await fetch(GOAL_SOUND_URL);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    engine.goalBuffer = await engine.ctx.decodeAudioData(await response.arrayBuffer());
+    return true;
+  } catch (err) {
+    console.warn(`Sorak gol gagal dimuat (${GOAL_SOUND_URL}):`, err);
+    return false;
+  }
 }
 
 /**
