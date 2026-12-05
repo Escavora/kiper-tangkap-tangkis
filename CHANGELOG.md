@@ -27,6 +27,15 @@ How to update:
 
 ### Added
 
+- `2026-12-05 13:57 WIB` — Crowd cheer when a goal is conceded, cut to 3 s and faded out
+  when the next whistle plays; sound is "goalloop.wav" by huubjeroen, CC0
+  (bb5fc6a, 460152c, @ElfaNovianaa)
+- `2026-12-05 13:48 WIB` — Kick whistle heard from the left or right, following the
+  ball's direction (0be5ab8, @ElfaNovianaa)
+- `2026-12-05 13:48 WIB` — Stadium echo on the mic for 2 s when the player shouts
+  (0be5ab8, @ElfaNovianaa)
+- `2026-12-05 13:48 WIB` — Audio test page buttons for the echo, whistle, and goal
+  cheer (0be5ab8, bb5fc6a, @ElfaNovianaa)
 - `2026-12-04 08:44 WIB` — Kicks now run on screen with a placeholder ball, and the preview
   shows mic volume next to FPS and latency (ac84034, @Escavora)
 - `2026-12-04 08:12 WIB` — Tracking for up to two hands with palm position,
