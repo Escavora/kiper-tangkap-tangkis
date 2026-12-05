@@ -93,6 +93,25 @@
   </section>
 
   <section>
+    <h2>4. B2: Gema saat teriak</h2>
+    <p class="sub">Wajib pakai headset, kalau tidak suara speaker masuk lagi ke mic.</p>
+    <div class="row">
+      <button id="btn-echo" disabled>Gema 2 detik <kbd>E</kbd></button>
+      <label><input id="echo-auto" type="checkbox" checked> Nyalakan otomatis saat teriakan terdeteksi</label>
+    </div>
+  </section>
+
+  <section>
+    <h2>5. B3: Peluit kiri/kanan</h2>
+    <div class="row">
+      <button id="btn-whistle-l" disabled>Kiri (pan -1)</button>
+      <button id="btn-whistle-c" disabled>Tengah (pan 0)</button>
+      <button id="btn-whistle-r" disabled>Kanan (pan 1)</button>
+      <button id="btn-whistle-rand" disabled>Acak <kbd>W</kbd></button>
+    </div>
+  </section>
+
+  <section>
     <h2>Log</h2>
     <div id="log"></div>
   </section>
@@ -156,7 +175,8 @@ $('btn-start').onclick = async () => {
     }
     $('status').textContent = `Jalan (sample rate ${ctx.sampleRate} Hz)`;
     log('Engine siap. Coba bicara dan teriak.', 'okc');
-    for (const id of ['btn-measure', 'btn-catch', 'btn-parry', 'btn-spam']) $(id).disabled = false;
+    for (const id of ['btn-measure', 'btn-catch', 'btn-parry', 'btn-spam', 'btn-echo',
+      'btn-whistle-l', 'btn-whistle-c', 'btn-whistle-r', 'btn-whistle-rand']) $(id).disabled = false;
     requestAnimationFrame(tick);
   } catch (e) {
     $('btn-start').disabled = false;
@@ -177,6 +197,7 @@ function tick(now) {
       shoutCount++;
       $('shout-count').textContent = shoutCount;
       log(`Teriakan terdeteksi (RMS ${fmt(rms)})`);
+      if ($('echo-auto').checked) echo();
     }
     if (measuring) {
       measuring.sum += rms; measuring.n++; measuring.peak = Math.max(measuring.peak, rms);
@@ -232,10 +253,23 @@ $('btn-spam').onclick = () => {
     setTimeout(() => (Math.random() < 0.5 ? catchSound : parrySound)(), i * 70);
   }
 };
+/** Sama dengan SHOUT.DURATION_MS di game.js. */
+const ECHO_MS = 2000;
+const echo = () => { call('enableEcho', engine, ECHO_MS); log(`enableEcho(${ECHO_MS})`); };
+$('btn-echo').onclick = echo;
+
+const whistle = (pan) => { call('playWhistle', engine, pan); log(`playWhistle(pan ${pan.toFixed(2)})`); };
+$('btn-whistle-l').onclick = () => whistle(-1);
+$('btn-whistle-c').onclick = () => whistle(0);
+$('btn-whistle-r').onclick = () => whistle(1);
+$('btn-whistle-rand').onclick = () => whistle(Math.random() * 2 - 1);
+
 document.addEventListener('keydown', (e) => {
   if (!engine || e.repeat) return;
   if (e.key.toLowerCase() === 'c') catchSound();
   if (e.key.toLowerCase() === 'p') parrySound();
+  if (e.key.toLowerCase() === 'e') echo();
+  if (e.key.toLowerCase() === 'w') $('btn-whistle-rand').click();
 });
 </script>
 </body>

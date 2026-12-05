@@ -19,10 +19,28 @@ const NOISE_SECONDS = 1;
 /** Buffer sampel per analyser, supaya getRms() tidak membuat array baru tiap frame. */
 const sampleBuffers = new WeakMap();
 
+/** Gema: jarak antar pantulan (detik) dan sisa volume tiap pantulan (harus < 1). */
+const ECHO_DELAY_S = 0.25;
+const ECHO_FEEDBACK = 0.45;
+
+/** Pantulan makin redup di nada tinggi, seperti gema di stadion. */
+const ECHO_LOWPASS_HZ = 2500;
+
+/** Waktu naik/turun pintu gema (detik), supaya tidak ada bunyi "klik". */
+const ECHO_FADE_S = 0.05;
+
+/** Peluit: nada dasar, getaran bola kecil di dalamnya, dan durasi (detik). */
+const WHISTLE_HZ = 2800;
+const WHISTLE_TRILL_HZ = 28;
+const WHISTLE_TRILL_DEPTH_HZ = 180;
+const WHISTLE_DURATION = 0.45;
+
 /**
  * Menyusun jalur audio: analyser untuk mic, mixer utama, dan jalur rekaman.
  *
  *   mic → analyser                       (hanya dianalisis)
+ *   mic → echoGate → delay ⇄ feedback    (gema, gate tertutup sampai enableEcho)
+ *                     └→ master
  *   efek → master → compressor → speaker
  *                              └→ recordDestination (untuk recorder.js)
  *
@@ -49,6 +67,8 @@ export function createAudioEngine(audioContext, micSource) {
   compressor.connect(audioContext.destination);
   compressor.connect(recordDestination);
 
+  const echo = createEchoChain(audioContext, micSource, master);
+
   return {
     ctx: audioContext,
     micSource,
@@ -56,6 +76,7 @@ export function createAudioEngine(audioContext, micSource) {
     master,
     compressor,
     recordDestination,
+    echo,
     noiseBuffer: createNoiseBuffer(audioContext, NOISE_SECONDS),
     shout: { active: false, lastAt: -Infinity },
   };
@@ -122,7 +143,19 @@ export function detectShout(engine, rms, threshold = SHOUT_THRESHOLD, now = perf
  * @param {number} durationMs
  */
 export function enableEcho(engine, durationMs) {
-  // TODO
+  const { ctx, echo } = engine;
+  const t = ctx.currentTime;
+  const gate = echo.gate.gain;
+
+  // Teriakan baru saat gema masih jalan: jadwal tutup yang lama dibatalkan.
+  gate.cancelScheduledValues(t);
+  gate.setValueAtTime(gate.value, t);
+  gate.linearRampToValueAtTime(1, t + ECHO_FADE_S);
+
+  // Yang ditutup hanya masukan mic, jadi sisa pantulan tetap meredup alami.
+  const end = t + durationMs / 1000;
+  gate.setValueAtTime(1, end);
+  gate.linearRampToValueAtTime(0, end + ECHO_FADE_S);
 }
 
 /**
@@ -131,7 +164,39 @@ export function enableEcho(engine, durationMs) {
  * @param {number} pan - nilai -1 (kiri) sampai 1 (kanan)
  */
 export function playWhistle(engine, pan) {
-  // TODO
+  const { ctx } = engine;
+  const t = ctx.currentTime;
+  const duration = WHISTLE_DURATION;
+
+  const panner = ctx.createStereoPanner();
+  panner.pan.value = Math.max(-1, Math.min(1, pan));
+  panner.connect(engine.master);
+
+  // Nada tinggi yang bergetar cepat, seperti peluit wasit yang ada bola kecilnya.
+  const osc = ctx.createOscillator();
+  osc.frequency.value = WHISTLE_HZ;
+  const trill = ctx.createOscillator();
+  trill.frequency.value = WHISTLE_TRILL_HZ;
+  const trillDepth = ctx.createGain();
+  trillDepth.gain.value = WHISTLE_TRILL_DEPTH_HZ;
+  trill.connect(trillDepth).connect(osc.frequency);
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
+  env.gain.setValueAtTime(0.35, t + duration - 0.08);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  osc.connect(env).connect(panner);
+
+  // Desis napas tipis di sekitar nada peluit.
+  playNoiseHit(engine, {
+    type: 'bandpass', frequency: WHISTLE_HZ, q: 2, duration, peak: 0.15, output: panner,
+  });
+
+  for (const node of [osc, trill]) {
+    node.start(t);
+    node.stop(t + duration + 0.02);
+  }
 }
 
 /**
@@ -195,12 +260,41 @@ function applyEnvelope(env, t, peak, duration) {
 }
 
 /**
+ * Menyusun jalur gema dari mic. Gate mulai tertutup (gain 0).
+ * @param {AudioContext} ctx
+ * @param {MediaStreamAudioSourceNode} micSource
+ * @param {AudioNode} output
+ * @returns {{gate: GainNode, delay: DelayNode, feedback: GainNode}}
+ */
+function createEchoChain(ctx, micSource, output) {
+  const gate = ctx.createGain();
+  gate.gain.value = 0;
+
+  const delay = ctx.createDelay(1);
+  delay.delayTime.value = ECHO_DELAY_S;
+
+  const feedback = ctx.createGain();
+  feedback.gain.value = ECHO_FEEDBACK;
+
+  const tone = ctx.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.frequency.value = ECHO_LOWPASS_HZ;
+
+  // Hanya pantulan yang ke speaker, suara asli mic tidak (supaya tidak dengung).
+  micSource.connect(gate).connect(delay);
+  delay.connect(tone).connect(feedback).connect(delay);
+  delay.connect(output);
+
+  return { gate, delay, feedback };
+}
+
+/**
  * Memutar semburan noise pendek yang sudah difilter.
  * @param {object} engine
  * @param {{type: BiquadFilterType, frequency: number, q: number,
- *          duration: number, peak: number}} opts
+ *          duration: number, peak: number, output?: AudioNode}} opts
  */
-function playNoiseHit(engine, { type, frequency, q, duration, peak }) {
+function playNoiseHit(engine, { type, frequency, q, duration, peak, output = engine.master }) {
   const { ctx } = engine;
   const t = ctx.currentTime;
 
@@ -215,7 +309,7 @@ function playNoiseHit(engine, { type, frequency, q, duration, peak }) {
   const env = ctx.createGain();
   applyEnvelope(env, t, peak, duration);
 
-  source.connect(filter).connect(env).connect(engine.master);
+  source.connect(filter).connect(env).connect(output);
   // Titik mulai acak supaya bunyi berulang tidak terdengar sama persis.
   source.start(t, Math.random() * (NOISE_SECONDS - duration));
   source.stop(t + duration + 0.02);
