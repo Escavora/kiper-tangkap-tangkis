@@ -50,6 +50,15 @@ const GOAL_FADE_IN_S = 0.05;
 const GOAL_FADE_OUT_S = 0.8;
 
 /**
+ * Sorakan dipotong maksimal segini (detik). Tendangan berikutnya bisa datang
+ * 1,5 detik setelah gol, jadi sorakan penuh 5 detik menumpuk dengan bola baru.
+ */
+const GOAL_MAX_S = 3;
+
+/** Saat peluit berikutnya bunyi, sorakan yang masih jalan diredam secepat ini (detik). */
+const GOAL_DUCK_S = 0.3;
+
+/**
  * Menyusun jalur audio: analyser untuk mic, mixer utama, dan jalur rekaman.
  *
  *   mic → analyser                       (hanya dianalisis)
@@ -94,6 +103,7 @@ export function createAudioEngine(audioContext, micSource) {
     noiseBuffer: createNoiseBuffer(audioContext, NOISE_SECONDS),
     shout: { active: false, lastAt: -Infinity },
     goalBuffer: null,
+    goalPlaying: null,
   };
   // Dimuat di belakang; selesai jauh sebelum gol pertama.
   engine.goalReady = loadGoalSound(engine);
@@ -186,6 +196,9 @@ export function playWhistle(engine, pan) {
   const t = ctx.currentTime;
   const duration = WHISTLE_DURATION;
 
+  // Sorak gol yang masih jalan diredam, supaya peluit (tanda bola baru) jelas.
+  fadeOutGoalSound(engine, GOAL_DUCK_S);
+
   const panner = ctx.createStereoPanner();
   panner.pan.value = Math.max(-1, Math.min(1, pan));
   panner.connect(engine.master);
@@ -243,7 +256,8 @@ export function playGoalSound(engine) {
   const { ctx, goalBuffer } = engine;
   if (!goalBuffer) return;
   const t = ctx.currentTime;
-  const end = t + goalBuffer.duration;
+  const end = t + Math.min(goalBuffer.duration, GOAL_MAX_S);
+  fadeOutGoalSound(engine, GOAL_FADE_IN_S); // gol beruntun: sorakan lama tidak menumpuk
 
   const source = ctx.createBufferSource();
   source.buffer = goalBuffer;
@@ -256,6 +270,31 @@ export function playGoalSound(engine) {
 
   source.connect(env).connect(engine.master);
   source.start(t);
+  source.stop(end);
+
+  const playing = { source, env };
+  engine.goalPlaying = playing;
+  source.onended = () => {
+    if (engine.goalPlaying === playing) engine.goalPlaying = null;
+  };
+}
+
+/**
+ * Meredam sorak gol yang sedang bunyi (kalau ada) sampai diam.
+ * @param {object} engine
+ * @param {number} seconds - lama peredaman
+ */
+function fadeOutGoalSound(engine, seconds) {
+  const playing = engine.goalPlaying;
+  if (!playing) return;
+  engine.goalPlaying = null;
+
+  const t = engine.ctx.currentTime;
+  const gain = playing.env.gain;
+  gain.cancelScheduledValues(t);
+  gain.setValueAtTime(gain.value, t);
+  gain.linearRampToValueAtTime(0, t + seconds);
+  playing.source.stop(t + seconds);
 }
 
 /**
