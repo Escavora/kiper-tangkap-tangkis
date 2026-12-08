@@ -27,6 +27,8 @@ How to update:
 
 ### Added
 
+- `2026-12-08 20:22 WIB` — Kalibrasi button that measures the player's open palm and
+  fist, so open and closed hands are told apart for each player (a9f7cc3, @Escavora)
 - `2026-12-08 18:25 WIB` — Rekam button that records the game screen with its sound and
   offers the video as a .webm download (7db5b84, 1321211, @ElfaNovianaa)
 - `2026-12-08 18:25 WIB` — Audio test page section for trying a recording without the
@@ -79,6 +81,9 @@ How to update:
 
 ### Changed
 
+- `2026-12-08 20:22 WIB` — Game screen is now wide (16:9, 854×480) to match laptop
+  webcams and grows to fit the window, with kicks spread across the full width
+  (516be82, @Escavora)
 - `2026-12-04 08:51 WIB` — Kicks now vary in speed and can rise or drop instead of always
   dipping at one pace (92f04e8, @Escavora)
 
