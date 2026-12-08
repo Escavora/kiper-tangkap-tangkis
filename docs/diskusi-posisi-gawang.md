@@ -49,4 +49,35 @@ aman, nggak perlu diubah. Ini cuma soal tampilan.
 
 ## Status
 
-Belum ada keputusan. Sementara gawang tetap dipakai seperti sekarang.
+Sudah diputuskan, 8 Des 2026, lewat gambar tampilan final dari @Escavora.
+
+## Keputusan
+
+Gawang **tetap digambar**, tapi tidak di seberang. Kamera dilihat dari depan, seperti
+dari posisi penendang:
+
+- Tiang dan mistar mengelilingi pemain di tepi layar, jaring di belakangnya.
+- Bola ditendang dari arah kamera dan **mengecil** saat terbang menuju bidang
+  gawang. Ini kebalikan dari `src/game.js` sekarang, yang membesarkan bola
+  ke arah layar.
+- Lingkaran target muncul di titik yang akan dicapai bola, selama bola di zona
+  kena (skala 0,8–1,0).
+- Kebobolan: jaring bergetar, layar bergoyang, sorak GOOOL.
+- Teriak: sarung membesar 2 detik dan suara bergema.
+- Di layar: HUD atas (skor, jumlah selamat, kebobolan, sisa teriak), indikator
+  REC dan durasi di kanan atas, petunjuk "peluit dari kiri/kanan", serta FPS dan
+  latensi di kiri bawah.
+
+Jawaban pertanyaan di atas:
+
+1. Gawang tidak dihapus.
+2. Jaring digambar di belakang pemain dan bergetar saat kebobolan, ditambah layar
+   bergoyang dan sorakan.
+3. Belum ditentukan.
+
+Yang perlu disesuaikan:
+
+- C2: arah skala bola dibalik (mengecil).
+- C5 dan C6: gambar tiang, mistar, dan jaring. `assets/sprites/gawang.jpg` tidak
+  transparan, jadi perlu PNG transparan atau digambar langsung di kanvas.
+- A6: HUD butuh jumlah selamat dan kebobolan, yang belum ada di data game.
