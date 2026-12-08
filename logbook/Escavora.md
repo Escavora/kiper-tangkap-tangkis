@@ -43,7 +43,19 @@ Bagian: **A, Vision & Integrasi**
     disepakati dengan anggota C (92f04e8)
   - Tes di localhost: keterbukaan sekitar 1,03 saat telapak terbuka dan 0,24 saat
     mengepal
+  - Mencatat keputusan tampilan gawang di `docs/diskusi-posisi-gawang.md` (9e755a9)
+  - A5: tombol Kalibrasi untuk mengukur telapak terbuka dan kepalan tiap pemain
+    (#7, a9f7cc3)
+  - Tes A5 di localhost: buka 1,01, kepal 0,24, batas 0,62
+  - Tampilan kamera diubah ke 16:9 (854×480) dan mengikuti ukuran jendela (516be82)
+  - A6: skor, selamat/kebobolan, sisa teriak, FPS, latensi, waktu rekam, petunjuk
+    peluit, dan panel Debug (#8, c43447e)
+  - Tes A6 di localhost: HUD, panel Debug, dan kalibrasi berjalan
 - Kendala:
   - Ambang ayunan cepat untuk tangkis belum bisa dipatok, angka kecepatan berganti
     terlalu cepat untuk dibaca puncaknya
-- Rencana: tes A3 dan A4 bersama anggota kelompok di link Vercel lalu tutup #5 dan #6
+  - Kanvas sempat tidak membesar karena lebar pembungkusnya mengikuti lebar kanvas
+  - HUD sempat tidak muncul karena browser masih memakai file lama dari cache
+  - Skor dan jumlah selamat masih 0 karena deteksi tangkap/tangkis (C3) belum jadi
+- Rencana: tes A5 dan A6 di link Vercel bersama 1 teman, lalu lanjut diagram alur
+  dan laporan bab Vision (#9)
