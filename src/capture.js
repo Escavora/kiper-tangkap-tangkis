@@ -3,8 +3,13 @@
  * plus the shared AudioContext.
  */
 
+/**
+ * 16:9 like most laptop webcams; same height as 640x480, so detection cost barely changes.
+ * shortcut: assumes the browser delivers 16:9 (Chrome crops/scales to fit); if a camera
+ * returns 4:3 the picture stretches sideways, so crop in drawFrame if that shows up.
+ */
 export const VIDEO_CONSTRAINTS = {
-  width: 640,
+  width: 854,
   height: 480,
   frameRate: 30,
 };

@@ -81,6 +81,8 @@ async function init() {
   audio = createAudioEngine(audioContext, micSource);
   renderer = await createRenderer(canvas);
   game = createGame();
+  // createGame assumes 640x480; kicks must aim across the real canvas.
+  game.canvas = { width: canvas.width, height: canvas.height };
   recorder = createRecorder(canvas, getOutputStream(audio));
   btnRecord.disabled = false;
   btnCalibrate.disabled = false;
