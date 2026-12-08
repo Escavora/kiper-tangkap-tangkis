@@ -27,6 +27,10 @@ How to update:
 
 ### Added
 
+- `2026-12-08 18:25 WIB` — Rekam button that records the game screen with its sound and
+  offers the video as a .webm download (7db5b84, 1321211, @ElfaNovianaa)
+- `2026-12-08 18:25 WIB` — Audio test page section for trying a recording without the
+  game (7db5b84, @ElfaNovianaa)
 - `2026-12-05 13:57 WIB` — Crowd cheer when a goal is conceded, cut to 3 s and faded out
   when the next whistle plays; sound is "goalloop.wav" by huubjeroen, CC0
   (bb5fc6a, 460152c, @ElfaNovianaa)
