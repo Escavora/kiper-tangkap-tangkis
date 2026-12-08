@@ -25,20 +25,25 @@ import {
   drawHud,
   triggerGoalShake,
 } from './video_fx.js';
-import { createGame, update, EVENTS, SHOUT } from './game.js';
+import { createGame, update, calibrate, getOpenThreshold, isHandOpen, EVENTS, SHOUT } from './game.js';
 
 const videoEl = document.getElementById('webcam');
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 const btnStart = document.getElementById('btn-start');
 const btnRecord = document.getElementById('btn-record');
+const btnCalibrate = document.getElementById('btn-calibrate');
 const downloadLink = document.getElementById('download-link');
 
-/**
- * Openness above this draws the open glove (measured: 1.03 open, 0.24 fist).
- * shortcut: one value for everyone; use game.calibration once A5 fills it in.
- */
-const OPEN_THRESHOLD = 0.6;
+/** Calibration poses, in the order the player is asked for them. */
+const CALIBRATION_STEPS = [
+  { pose: 'open', label: 'Buka telapak tangan' },
+  { pose: 'fist', label: 'Kepalkan tangan' },
+];
+const CALIBRATION_STEP_MS = 2500;
+/** Samples are skipped this long into each step while the hand changes pose. */
+const CALIBRATION_SETTLE_MS = 700;
+const NOTICE_MS = 3000;
 
 /** Hand size in canvas pixels that draws the glove at scale 1. */
 const GLOVE_REFERENCE_SIZE = 100;
@@ -62,6 +67,10 @@ const trackHands = createHandTracker(canvas.width, canvas.height);
 let lastVideoTime = -1;
 let hands = [];
 let tracked = [];
+/** Running calibration: { step, startedAt, samples, values } or null. */
+let calibration = null;
+/** Message drawn on the canvas: { text, until } or null. */
+let notice = null;
 
 /**
  * Initializes capture, models, audio, and rendering, then starts the loop.
@@ -74,6 +83,7 @@ async function init() {
   game = createGame();
   recorder = createRecorder(canvas, getOutputStream(audio));
   btnRecord.disabled = false;
+  btnCalibrate.disabled = false;
   requestAnimationFrame(loop);
 }
 
@@ -95,11 +105,14 @@ function loop(now) {
   }
 
   stats.rms = getRms(audio.analyser);
-  handleEvents(update(game, tracked, { rms: stats.rms }, dt));
+  // Kicks pause during calibration so the player can hold a pose.
+  if (calibration) stepCalibration(frameStart, isNewVideoFrame);
+  else handleEvents(update(game, tracked, { rms: stats.rms }, dt));
 
   // video_fx has no renderer until C5, so the preview stands in until then.
   if (renderer) drawScene(dt);
   else drawPreview(hands, tracked);
+  drawNotice(frameStart);
 
   // Only frames that ran detection, or the number flips between two values.
   if (isNewVideoFrame) stats.latencyMs = performance.now() - frameStart;
@@ -117,6 +130,81 @@ function updateFps(frameStart) {
     stats.fps = stats.fps ? stats.fps * 0.9 + fps * 0.1 : fps;
   }
   lastFrameStart = frameStart;
+}
+
+/**
+ * Collects hand openness for the current calibration pose, then moves to the
+ * next pose. The game is only updated once every pose has a value, so a failed
+ * try never pairs a new open value with an old fist value.
+ * @param {DOMHighResTimeStamp} now
+ * @param {boolean} isNewVideoFrame
+ */
+function stepCalibration(now, isNewVideoFrame) {
+  const elapsed = now - calibration.startedAt;
+  if (isNewVideoFrame && elapsed >= CALIBRATION_SETTLE_MS) {
+    for (const hand of tracked) calibration.samples.push(hand.openness);
+  }
+  if (elapsed < CALIBRATION_STEP_MS) return;
+
+  const { samples, values } = calibration;
+  if (!samples.length) {
+    finishCalibration(now, 'Kalibrasi gagal: tangan tidak terlihat. Coba lagi.');
+    return;
+  }
+  // Median, so a frame caught mid-change does not drag the value.
+  samples.sort((a, b) => a - b);
+  values.push(samples[Math.floor(samples.length / 2)]);
+
+  if (calibration.step + 1 < CALIBRATION_STEPS.length) {
+    calibration = { ...calibration, step: calibration.step + 1, startedAt: now, samples: [] };
+    return;
+  }
+
+  const [open, fist] = values;
+  if (open <= fist) {
+    finishCalibration(now, 'Kalibrasi gagal: kepalan terbaca lebih terbuka. Coba lagi.');
+    return;
+  }
+  CALIBRATION_STEPS.forEach(({ pose }, i) => calibrate(game, pose, values[i]));
+  finishCalibration(
+    now,
+    `Kalibrasi selesai: buka ${open.toFixed(2)}, kepal ${fist.toFixed(2)}, batas ${getOpenThreshold(game).toFixed(2)}`,
+  );
+}
+
+/**
+ * @param {DOMHighResTimeStamp} now
+ * @param {string} text - result shown to the player
+ */
+function finishCalibration(now, text) {
+  calibration = null;
+  notice = { text, until: now + NOTICE_MS };
+  btnCalibrate.disabled = false;
+}
+
+/**
+ * Draws the calibration prompt, or the last result for a few seconds.
+ * @param {DOMHighResTimeStamp} now
+ */
+function drawNotice(now) {
+  let text = null;
+  if (calibration) {
+    const secondsLeft = Math.ceil((CALIBRATION_STEP_MS - (now - calibration.startedAt)) / 1000);
+    text = `${CALIBRATION_STEPS[calibration.step].label}… ${secondsLeft}`;
+  } else if (notice && now < notice.until) {
+    text = notice.text;
+  }
+  if (!text) return;
+
+  const { width, height } = canvas;
+  ctx.font = '20px sans-serif';
+  const boxWidth = ctx.measureText(text).width + 32;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+  ctx.fillRect((width - boxWidth) / 2, height / 2 - 24, boxWidth, 48);
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, width / 2, height / 2 + 7);
+  ctx.textAlign = 'start';
 }
 
 /**
@@ -148,7 +236,7 @@ function drawScene(dt) {
       x: hand.center.x,
       y: hand.center.y,
       angle: hand.angle,
-      isOpen: hand.openness > OPEN_THRESHOLD,
+      isOpen: isHandOpen(game, hand.openness),
       scale: hand.size / GLOVE_REFERENCE_SIZE,
     });
   }
@@ -220,10 +308,10 @@ function drawPreview(hands, tracked) {
 
     const top = 40 + i * 32;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-    ctx.fillRect(8, top, 280, 28);
+    ctx.fillRect(8, top, 360, 28);
     ctx.fillStyle = '#fff';
     ctx.fillText(
-      `${i + 1}. Buka: ${hand.openness.toFixed(2)} | Cepat: ${hand.speed.toFixed(2)} | ${((hand.angle * 180) / Math.PI).toFixed(0)}°`,
+      `${i + 1}. ${isHandOpen(game, hand.openness) ? 'Terbuka' : 'Kepal'} ${hand.openness.toFixed(2)} | Cepat: ${hand.speed.toFixed(2)} | ${((hand.angle * 180) / Math.PI).toFixed(0)}°`,
       16,
       top + 20,
     );
@@ -247,6 +335,12 @@ btnRecord.addEventListener('click', async () => {
   }
   btnRecord.textContent = 'Rekam';
   btnRecord.disabled = false;
+});
+
+btnCalibrate.addEventListener('click', () => {
+  btnCalibrate.disabled = true;
+  notice = null;
+  calibration = { step: 0, startedAt: performance.now(), samples: [], values: [] };
 });
 
 btnStart.addEventListener('click', async () => {

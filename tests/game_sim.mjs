@@ -71,4 +71,17 @@ G.resetRound(game);
 assert.equal(game.score, 0);
 assert.equal(game.shoutsLeft, G.SHOUT.MAX_PER_ROUND);
 
-console.log(`OK: ${kicks.length} tendangan, ${whistles.length} peluit, ${goals.length} kebobolan`);
+// A5: kalibrasi menggeser batas buka/kepal, dan bertahan setelah resetRound
+const g3 = G.createGame();
+assert.equal(G.getOpenThreshold(g3), G.DEFAULT_OPEN_THRESHOLD, 'default sebelum kalibrasi');
+G.calibrate(g3, 'open', 0.9);
+assert.equal(G.getOpenThreshold(g3), G.DEFAULT_OPEN_THRESHOLD, 'default kalau baru satu pose');
+G.calibrate(g3, 'fist', 0.3);
+assert.equal(G.getOpenThreshold(g3), 0.6);
+assert.ok(G.isHandOpen(g3, 0.7) && !G.isHandOpen(g3, 0.5));
+G.resetRound(g3);
+assert.equal(G.getOpenThreshold(g3), 0.6, 'kalibrasi tidak hilang saat ronde baru');
+G.calibrate(g3, 'fist', 1.0);
+assert.equal(G.getOpenThreshold(g3), G.DEFAULT_OPEN_THRESHOLD, 'kepalan lebih terbuka = tidak valid');
+
+console.log(`OK:${kicks.length} tendangan, ${whistles.length} peluit, ${goals.length} kebobolan`);

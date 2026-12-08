@@ -75,14 +75,39 @@ export function createGame() {
   };
 }
 
+/** Open/fist cut-off until the player calibrates (measured: 1.03 open, 0.24 fist). */
+export const DEFAULT_OPEN_THRESHOLD = 0.6;
+
 /**
- * Records open-palm and fist openness values to set per-player thresholds.
+ * Records the player's typical openness for an open palm or a fist.
  * @param {object} game
  * @param {'open' | 'fist'} pose
  * @param {number} openness
  */
 export function calibrate(game, pose, openness) {
-  // TODO
+  if (pose === 'open') game.calibration.openMin = openness;
+  else if (pose === 'fist') game.calibration.fistMax = openness;
+}
+
+/**
+ * Openness cut-off between fist and open palm: midway between the calibrated
+ * values, or the default if calibration is missing or the fist read as more open.
+ * @param {object} game
+ * @returns {number}
+ */
+export function getOpenThreshold(game) {
+  const { openMin, fistMax } = game.calibration;
+  if (openMin === null || fistMax === null || openMin <= fistMax) return DEFAULT_OPEN_THRESHOLD;
+  return (openMin + fistMax) / 2;
+}
+
+/**
+ * @param {object} game
+ * @param {number} openness
+ * @returns {boolean} true if the hand counts as an open palm
+ */
+export function isHandOpen(game, openness) {
+  return openness > getOpenThreshold(game);
 }
 
 /**
