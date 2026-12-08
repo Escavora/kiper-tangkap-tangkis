@@ -27,6 +27,11 @@ How to update:
 
 ### Added
 
+- `2026-12-08 20:44 WIB` — Score bar with saves, goals conceded, and shouts left, plus
+  FPS and latency, a recording timer, and a whistle side cue on the game screen
+  (c43447e, @Escavora)
+- `2026-12-08 20:44 WIB` — Debug button that shows hand landmarks, openness, hand
+  speed, and mic volume (c43447e, @Escavora)
 - `2026-12-08 20:22 WIB` — Kalibrasi button that measures the player's open palm and
   fist, so open and closed hands are told apart for each player (a9f7cc3, @Escavora)
 - `2026-12-08 18:25 WIB` — Rekam button that records the game screen with its sound and
