@@ -120,6 +120,19 @@
   </section>
 
   <section>
+    <h2>7. B6: Rekam canvas + suara jadi .webm</h2>
+    <p class="sub">Canvas ini pengganti layar game. Selama merekam, bunyikan efek di atas (C, P, W, G, E),
+      lalu putar hasilnya di bawah untuk cek gambar dan suaranya.</p>
+    <canvas id="rec-canvas" width="320" height="180" style="display:block;background:#0b1220;border-radius:6px"></canvas>
+    <div class="row" style="margin-top:10px">
+      <button id="btn-record" disabled>Rekam <kbd>R</kbd></button>
+      <span id="rec-status" class="mono">Belum merekam</span>
+      <a id="rec-download" hidden style="color:var(--accent)">Unduh rekaman</a>
+    </div>
+    <video id="rec-playback" controls hidden style="display:block;width:100%;margin-top:10px;border-radius:6px"></video>
+  </section>
+
+  <section>
     <h2>Log</h2>
     <div id="log"></div>
   </section>
@@ -127,6 +140,7 @@
 
 <script type="module">
 import * as Audio from '../src/audio_fx.js';
+import * as Rec from '../src/recorder.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toFixed(3);
@@ -184,7 +198,7 @@ $('btn-start').onclick = async () => {
     $('status').textContent = `Jalan (sample rate ${ctx.sampleRate} Hz)`;
     log('Engine siap. Coba bicara dan teriak.', 'okc');
     for (const id of ['btn-measure', 'btn-catch', 'btn-parry', 'btn-spam', 'btn-echo',
-      'btn-whistle-l', 'btn-whistle-c', 'btn-whistle-r', 'btn-whistle-rand', 'btn-goal']) $(id).disabled = false;
+      'btn-whistle-l', 'btn-whistle-c', 'btn-whistle-r', 'btn-whistle-rand', 'btn-goal', 'btn-record']) $(id).disabled = false;
     $('goal-status').textContent = 'Memuat...';
     engine.goalReady?.then((ok) => {
       $('goal-status').textContent = ok
@@ -281,6 +295,63 @@ $('btn-whistle-rand').onclick = () => whistle(Math.random() * 2 - 1);
 const goal = () => { call('playGoalSound', engine); log('playGoalSound()'); };
 $('btn-goal').onclick = goal;
 
+/** Bola yang memantul, supaya terlihat apakah video rekaman patah-patah. */
+const recCtx = $('rec-canvas').getContext('2d');
+function drawRecCanvas(now) {
+  const { width, height } = recCtx.canvas;
+  recCtx.fillStyle = '#0b1220';
+  recCtx.fillRect(0, 0, width, height);
+  const x = width / 2 + Math.sin(now / 500) * (width / 2 - 20);
+  recCtx.fillStyle = '#f2f2f2';
+  recCtx.beginPath();
+  recCtx.arc(x, height / 2, 16, 0, Math.PI * 2);
+  recCtx.fill();
+  recCtx.fillStyle = '#94a3b8';
+  recCtx.font = '12px ui-monospace, Consolas, monospace';
+  recCtx.fillText(new Date().toLocaleTimeString(), 8, 18);
+  requestAnimationFrame(drawRecCanvas);
+}
+requestAnimationFrame(drawRecCanvas);
+
+let recorder = null;
+let recStartedAt = 0;
+$('btn-record').onclick = async () => {
+  if (!recorder) {
+    try {
+      recorder = Rec.createRecorder($('rec-canvas'), Audio.getOutputStream(engine));
+    } catch (e) {
+      log(`createRecorder: ${e.message}`, 'err');
+      return;
+    }
+    log(`Format rekaman: ${recorder.mediaRecorder.mimeType || '(pilihan browser)'}`);
+  }
+  if (recorder.mediaRecorder.state === 'inactive') {
+    Rec.startRecording(recorder);
+    recStartedAt = performance.now();
+    $('btn-record').textContent = 'Berhenti';
+    $('rec-status').textContent = 'Merekam...';
+    $('rec-download').hidden = true;
+    log('startRecording()');
+    return;
+  }
+  $('btn-record').disabled = true;
+  try {
+    const blob = await Rec.stopRecording(recorder);
+    const seconds = (performance.now() - recStartedAt) / 1000;
+    Rec.createDownloadLink(blob, $('rec-download'));
+    $('rec-playback').src = $('rec-download').href;
+    $('rec-playback').hidden = false;
+    const hasAudio = recorder.mediaRecorder.stream.getAudioTracks().length > 0;
+    $('rec-status').textContent = `${seconds.toFixed(1)} detik, ${(blob.size / 1024).toFixed(0)} KB`;
+    log(`stopRecording(): ${blob.type}, ${(blob.size / 1024).toFixed(0)} KB, track audio: ${hasAudio ? 'ada' : 'TIDAK ADA'}`,
+      hasAudio ? 'okc' : 'err');
+  } catch (e) {
+    log(`stopRecording: ${e.message}`, 'err');
+  }
+  $('btn-record').textContent = 'Rekam';
+  $('btn-record').disabled = false;
+};
+
 document.addEventListener('keydown', (e) => {
   if (!engine || e.repeat) return;
   if (e.key.toLowerCase() === 'c') catchSound();
@@ -288,6 +359,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'e') echo();
   if (e.key.toLowerCase() === 'w') $('btn-whistle-rand').click();
   if (e.key.toLowerCase() === 'g') goal();
+  if (e.key.toLowerCase() === 'r') $('btn-record').click();
 });
 </script>
 </body>

@@ -303,7 +303,8 @@ function fadeOutGoalSound(engine, seconds) {
  * @returns {MediaStream}
  */
 export function getOutputStream(engine) {
-  // TODO
+  // Diambil setelah compressor, jadi isinya sama dengan yang keluar di speaker.
+  return engine.recordDestination.stream;
 }
 
 /**
