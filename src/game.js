@@ -59,6 +59,9 @@ export const EVENTS = {
 export function createGame() {
   return {
     score: 0,
+    /** Balls caught or parried (filled in by C3) and goals let in, for the HUD. */
+    saves: 0,
+    conceded: 0,
     shoutsLeft: SHOUT.MAX_PER_ROUND,
     /** 'idle' (no kick scheduled) | 'waiting' (before kick) | 'flying' (ball in flight) */
     phase: 'idle',
@@ -180,13 +183,14 @@ export function update(game, hand, audio, dt) {
   ball.y = startY + (kick.targetY - startY) * t;
   ball.inHitZone = ball.scale >= HIT_ZONE.min && ball.scale <= HIT_ZONE.max;
 
-  // TODO (C3): check catch/parry against `hand` while ball.inHitZone.
+  // TODO (C3): check catch/parry against `hand` while ball.inHitZone; add 1 to game.saves.
   // TODO (C4): shout power-up from `audio.rms`.
 
   if (t >= 1) {
     // Ball reached the screen without being stopped.
     ball.active = false;
     ball.inHitZone = false;
+    game.conceded += 1;
     events.push({ type: EVENTS.GOAL, payload: { side: kick.side } });
     scheduleKick(game, width, height);
   }
@@ -197,6 +201,8 @@ export function update(game, hand, audio, dt) {
 /** Resets score and shout counter for a new round. */
 export function resetRound(game) {
   game.score = 0;
+  game.saves = 0;
+  game.conceded = 0;
   game.shoutsLeft = SHOUT.MAX_PER_ROUND;
   game.phase = 'idle';
   game.kick = null;

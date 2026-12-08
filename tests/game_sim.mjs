@@ -65,10 +65,16 @@ for (let i = 0; i < 600; i++) {
 assert.ok(seenZone, 'bola pernah masuk zona tangkap');
 assert.ok(outOfZoneOk, 'inHitZone konsisten dengan skala');
 
+// A6: kebobolan dihitung untuk HUD
+assert.equal(game.conceded, goals.length, 'kebobolan = jumlah event goal');
+
 // resetRound
 game.score = 5;
+game.saves = 2;
 G.resetRound(game);
 assert.equal(game.score, 0);
+assert.equal(game.saves, 0);
+assert.equal(game.conceded, 0);
 assert.equal(game.shoutsLeft, G.SHOUT.MAX_PER_ROUND);
 
 // A5: kalibrasi menggeser batas buka/kepal, dan bertahan setelah resetRound

@@ -23,6 +23,7 @@ import {
   drawGlove,
   drawParticles,
   drawHud,
+  drawDebugPanel,
   triggerGoalShake,
 } from './video_fx.js';
 import { createGame, update, calibrate, getOpenThreshold, isHandOpen, EVENTS, SHOUT } from './game.js';
@@ -33,6 +34,7 @@ const ctx = canvas.getContext('2d');
 const btnStart = document.getElementById('btn-start');
 const btnRecord = document.getElementById('btn-record');
 const btnCalibrate = document.getElementById('btn-calibrate');
+const btnDebug = document.getElementById('btn-debug');
 const downloadLink = document.getElementById('download-link');
 
 /** Calibration poses, in the order the player is asked for them. */
@@ -44,6 +46,8 @@ const CALIBRATION_STEP_MS = 2500;
 /** Samples are skipped this long into each step while the hand changes pose. */
 const CALIBRATION_SETTLE_MS = 700;
 const NOTICE_MS = 3000;
+/** How long the "peluit dari kiri/kanan" cue stays on screen. */
+const WHISTLE_CUE_MS = 1000;
 
 /** Hand size in canvas pixels that draws the glove at scale 1. */
 const GLOVE_REFERENCE_SIZE = 100;
@@ -71,6 +75,11 @@ let tracked = [];
 let calibration = null;
 /** Message drawn on the canvas: { text, until } or null. */
 let notice = null;
+let showDebug = false;
+/** performance.now() when recording started, or null when not recording. */
+let recordStartedAt = null;
+/** Whistle side shown in the HUD: { side, until } or null. */
+let whistleCue = null;
 
 /**
  * Initializes capture, models, audio, and rendering, then starts the loop.
@@ -109,11 +118,12 @@ function loop(now) {
   stats.rms = getRms(audio.analyser);
   // Kicks pause during calibration so the player can hold a pose.
   if (calibration) stepCalibration(frameStart, isNewVideoFrame);
-  else handleEvents(update(game, tracked, { rms: stats.rms }, dt));
+  else handleEvents(update(game, tracked, { rms: stats.rms }, dt), frameStart);
 
   // video_fx has no renderer until C5, so the preview stands in until then.
   if (renderer) drawScene(dt);
-  else drawPreview(hands, tracked);
+  else drawPreview();
+  drawOverlay(frameStart);
   drawNotice(frameStart);
 
   // Only frames that ran detection, or the number flips between two values.
@@ -212,11 +222,14 @@ function drawNotice(now) {
 /**
  * Turns game events into sounds and screen effects.
  * @param {ReturnType<typeof update>} events
+ * @param {DOMHighResTimeStamp} now
  */
-function handleEvents(events) {
+function handleEvents(events, now) {
   for (const { type, payload } of events) {
-    if (type === EVENTS.WHISTLE) playWhistle(audio, payload.pan);
-    else if (type === EVENTS.CATCH) playCatchSound(audio);
+    if (type === EVENTS.WHISTLE) {
+      playWhistle(audio, payload.pan);
+      whistleCue = { side: payload.side, until: now + WHISTLE_CUE_MS };
+    } else if (type === EVENTS.CATCH) playCatchSound(audio);
     else if (type === EVENTS.PARRY) playParrySound(audio);
     else if (type === EVENTS.SHOUT) enableEcho(audio, SHOUT.DURATION_MS);
     else if (type === EVENTS.GOAL) {
@@ -243,22 +256,39 @@ function drawScene(dt) {
     });
   }
   drawParticles(renderer, dt);
-  drawHud(renderer, {
+}
+
+/**
+ * HUD on every frame, plus the debug panel when toggled on. Works with or
+ * without the C5 renderer, since both functions only need a 2D context.
+ * @param {DOMHighResTimeStamp} now
+ */
+function drawOverlay(now) {
+  const target = renderer ?? { ctx };
+  drawHud(target, {
     score: game.score,
+    saves: game.saves,
+    conceded: game.conceded,
     shoutsLeft: game.shoutsLeft,
     fps: stats.fps,
     latencyMs: stats.latencyMs,
+    recordingMs: recordStartedAt === null ? null : now - recordStartedAt,
+    whistleSide: whistleCue && now < whistleCue.until ? whistleCue.side : null,
+  });
+  if (!showDebug) return;
+  drawDebugPanel(target, {
+    landmarks: hands,
+    hands: tracked.map((hand) => ({ ...hand, isOpen: isHandOpen(game, hand.openness) })),
+    rms: stats.rms,
   });
 }
 
 /**
- * Draws the mirrored webcam, hand landmarks, and stats on the canvas.
- * shortcut: draws directly instead of through video_fx; replace with drawFrame (C5)
- * and drawHud (A6) once those exist.
- * @param {Array<Array<{x: number, y: number}>>} hands
- * @param {ReturnType<ReturnType<typeof createHandTracker>>} tracked
+ * Draws the mirrored webcam, a placeholder ball, and a dot on each palm.
+ * shortcut: draws directly instead of through video_fx; drawFrame, drawBall, and
+ * drawGlove (C5) replace it.
  */
-function drawPreview(hands, tracked) {
+function drawPreview() {
   const { width, height } = canvas;
 
   ctx.save();
@@ -266,23 +296,7 @@ function drawPreview(hands, tracked) {
   ctx.translate(width, 0);
   ctx.scale(-1, 1);
   ctx.drawImage(videoEl, 0, 0, width, height);
-  ctx.fillStyle = '#00e676';
-  for (const hand of hands) {
-    for (const point of hand) {
-      ctx.fillRect(point.x * width - 3, point.y * height - 3, 6, 6);
-    }
-  }
   ctx.restore();
-
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-  ctx.fillRect(8, 8, 350, 28);
-  ctx.fillStyle = '#fff';
-  ctx.font = '16px sans-serif';
-  ctx.fillText(
-    `Tangan: ${hands.length} | FPS: ${stats.fps.toFixed(0)} | ${stats.latencyMs.toFixed(0)} ms | Mic: ${stats.rms.toFixed(2)}`,
-    16,
-    28,
-  );
 
   // shortcut: plain circle so the game loop is visible; drawBall (C5) replaces it.
   if (game.ball.active) {
@@ -292,43 +306,29 @@ function drawPreview(hands, tracked) {
     ctx.fill();
   }
 
-  tracked.forEach((hand, i) => {
-    // Already mirrored by the tracker, so drawn outside the mirrored context.
-    ctx.strokeStyle = '#ffeb3b';
-    ctx.lineWidth = 3;
+  // Glove stand-in: filled when open, ring when a fist. Already mirrored by the tracker.
+  ctx.fillStyle = '#ffeb3b';
+  ctx.strokeStyle = '#ffeb3b';
+  ctx.lineWidth = 4;
+  for (const hand of tracked) {
     ctx.beginPath();
-    ctx.arc(hand.center.x, hand.center.y, 10, 0, Math.PI * 2);
-    ctx.moveTo(hand.center.x, hand.center.y);
-    ctx.lineTo(
-      hand.center.x + Math.sin(hand.angle) * hand.size,
-      hand.center.y - Math.cos(hand.angle) * hand.size,
-    );
-    ctx.stroke();
-    // Number next to the circle ties it to its row of values.
-    ctx.fillStyle = '#ffeb3b';
-    ctx.fillText(`${i + 1}`, hand.center.x + 14, hand.center.y + 6);
-
-    const top = 40 + i * 32;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-    ctx.fillRect(8, top, 360, 28);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(
-      `${i + 1}. ${isHandOpen(game, hand.openness) ? 'Terbuka' : 'Kepal'} ${hand.openness.toFixed(2)} | Cepat: ${hand.speed.toFixed(2)} | ${((hand.angle * 180) / Math.PI).toFixed(0)}°`,
-      16,
-      top + 20,
-    );
-  });
+    ctx.arc(hand.center.x, hand.center.y, 14, 0, Math.PI * 2);
+    if (isHandOpen(game, hand.openness)) ctx.fill();
+    else ctx.stroke();
+  }
 }
 
 /** Toggles recording; on stop, the download link points at the new video. */
 btnRecord.addEventListener('click', async () => {
   if (recorder.mediaRecorder.state === 'inactive') {
     startRecording(recorder);
+    recordStartedAt = performance.now();
     downloadLink.hidden = true;
     btnRecord.textContent = 'Berhenti';
     return;
   }
   btnRecord.disabled = true;
+  recordStartedAt = null;
   try {
     createDownloadLink(await stopRecording(recorder), downloadLink);
   } catch (err) {
@@ -343,6 +343,11 @@ btnCalibrate.addEventListener('click', () => {
   btnCalibrate.disabled = true;
   notice = null;
   calibration = { step: 0, startedAt: performance.now(), samples: [], values: [] };
+});
+
+btnDebug.addEventListener('click', () => {
+  showDebug = !showDebug;
+  btnDebug.setAttribute('aria-pressed', String(showDebug));
 });
 
 btnStart.addEventListener('click', async () => {
