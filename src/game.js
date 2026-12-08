@@ -1,6 +1,5 @@
 /**
- * Game rules: calibration, kick scheduling, catch/parry detection,
- * conceded goals, and scoring.
+ * Aturan game: kalibrasi, jadwal tendangan, tangkap/tangkis, kebobolan, skor.
  */
 
 export const SCORE = {
@@ -8,42 +7,42 @@ export const SCORE = {
   PARRY: 1,
 };
 
-/** Window between open palm and grip for a valid catch. */
+/** Batas waktu dari telapak terbuka ke menggenggam agar tangkapan sah. */
 export const CATCH_WINDOW_MS = 300;
 
-/** Ball scale range in which it can be caught or parried. */
+/** Rentang skala bola yang bisa ditangkap atau ditangkis. */
 export const HIT_ZONE = { min: 0.8, max: 1.0 };
 
-/** Shout power-up limits. */
+/** Batas power-up teriakan. */
 export const SHOUT = {
   MAX_PER_ROUND: 3,
   DURATION_MS: 2000,
 };
 
-/** Whistle cue plays this long before each kick. */
+/** Peluit bunyi sekian ms sebelum tendangan. */
 export const WHISTLE_LEAD_MS = 500;
 
-/** Random delay before each kick (must be >= WHISTLE_LEAD_MS). */
+/** Jeda acak sebelum tendangan (harus >= WHISTLE_LEAD_MS). */
 export const KICK_DELAY_MS = { min: 1500, max: 3500 };
 
-/** Kick target x range as a fraction of canvas width. */
+/** Rentang x sasaran, sebagai pecahan lebar canvas. */
 export const TARGET_X_RANGE = { min: 0.15, max: 0.85 };
 
-/** Kick target y range as a fraction of canvas height, centred on BALL_PATH.startY. */
+/** Rentang y sasaran (pecahan tinggi canvas), berpusat di BALL_PATH.startY. */
 export const TARGET_Y_RANGE = { min: 0.15, max: 0.75 };
 
 /**
- * Random time for the ball to travel from far away (scale startScale) to the screen (scale 1).
- * The hit zone is the last quarter of it, so min 1200 still leaves 300 ms to react.
+ * Lama bola terbang (acak) dari jauh (startScale) sampai layar (skala 1).
+ * Hit zone = seperempat terakhir, jadi min 1200 masih memberi 300 ms untuk bereaksi.
  */
 export const BALL_FLIGHT_MS = { min: 1200, max: 2000 };
 
-/** Ball path: starts small near the horizon (startY is a fraction of canvas height). */
+/** Lintasan bola: mulai kecil dekat horizon (startY = pecahan tinggi canvas). */
 export const BALL_PATH = { startScale: 0.2, startY: 0.45 };
 
 const randomIn = ({ min, max }) => min + Math.random() * (max - min);
 
-/** Game event types emitted by update(). */
+/** Jenis event yang dikeluarkan update(). */
 export const EVENTS = {
   WHISTLE: 'whistle',
   KICK: 'kick',
@@ -54,22 +53,22 @@ export const EVENTS = {
 };
 
 /**
- * @returns {object} initial game state
+ * @returns {object} state awal game
  */
 export function createGame() {
   return {
     score: 0,
-    /** Balls caught or parried (filled in by C3) and goals let in, for the HUD. */
+    /** Jumlah penyelamatan (diisi C3) dan kebobolan, untuk HUD. */
     saves: 0,
     conceded: 0,
     shoutsLeft: SHOUT.MAX_PER_ROUND,
-    /** 'idle' (no kick scheduled) | 'waiting' (before kick) | 'flying' (ball in flight) */
+    /** 'idle' (belum ada jadwal) | 'waiting' (sebelum tendangan) | 'flying' (bola melayang) */
     phase: 'idle',
-    /** Per-player thresholds, filled in by calibrate() (A5). */
+    /** Batas per pemain, diisi calibrate() (A5). */
     calibration: { openMin: null, fistMax: null },
-    /** Pseudo-3D ball: x/y in canvas pixels, scale 0..1 (1 = reaches the screen). */
+    /** Bola pseudo-3D: x/y dalam piksel canvas, scale 0..1 (1 = sampai layar). */
     ball: { x: 0, y: 0, scale: 0, active: false, inHitZone: false },
-    /** Current kick: target x in pixels, side ('left' | 'right'), pan in -1..1. */
+    /** Tendangan saat ini: sasaran dalam piksel, side ('left' | 'right'), pan -1..1. */
     kick: null,
     waitMs: 0,
     flightMs: 0,
@@ -78,11 +77,11 @@ export function createGame() {
   };
 }
 
-/** Open/fist cut-off until the player calibrates (measured: 1.03 open, 0.24 fist). */
+/** Batas buka/kepal sebelum kalibrasi (hasil ukur: buka 1.03, kepal 0.24). */
 export const DEFAULT_OPEN_THRESHOLD = 0.6;
 
 /**
- * Records the player's typical openness for an open palm or a fist.
+ * Menyimpan nilai openness pemain untuk telapak terbuka atau kepalan.
  * @param {object} game
  * @param {'open' | 'fist'} pose
  * @param {number} openness
@@ -93,8 +92,8 @@ export function calibrate(game, pose, openness) {
 }
 
 /**
- * Openness cut-off between fist and open palm: midway between the calibrated
- * values, or the default if calibration is missing or the fist read as more open.
+ * Batas buka/kepal: titik tengah hasil kalibrasi. Pakai default kalau belum
+ * kalibrasi atau kepalan terbaca lebih terbuka.
  * @param {object} game
  * @returns {number}
  */
@@ -107,14 +106,14 @@ export function getOpenThreshold(game) {
 /**
  * @param {object} game
  * @param {number} openness
- * @returns {boolean} true if the hand counts as an open palm
+ * @returns {boolean} true kalau dihitung telapak terbuka
  */
 export function isHandOpen(game, openness) {
   return openness > getOpenThreshold(game);
 }
 
 /**
- * Picks a random kick target and schedules the whistle + kick.
+ * Memilih sasaran acak lalu menjadwalkan peluit + tendangan.
  * @param {object} game
  * @param {number} canvasWidth
  */
@@ -127,7 +126,7 @@ export function scheduleKick(game, canvasWidth, canvasHeight = canvasWidth * 0.7
     targetY: canvasHeight * randomIn(TARGET_Y_RANGE),
     durationMs: randomIn(BALL_FLIGHT_MS),
     side: targetX < canvasWidth / 2 ? 'left' : 'right',
-    // Same formula as the proposal: pan = (x_target / width) * 2 - 1.
+    // Rumus sesuai proposal: pan = (x_target / width) * 2 - 1.
     pan: (targetX / canvasWidth) * 2 - 1,
   };
 
@@ -139,11 +138,11 @@ export function scheduleKick(game, canvasWidth, canvasHeight = canvasWidth * 0.7
 }
 
 /**
- * Advances the game by one frame and returns the events that occurred.
+ * Memajukan game satu frame dan mengembalikan event yang terjadi.
  * @param {object} game
- * @param {{center: {x: number, y: number}, openness: number, speed: number} | null} hand
+ * @param {Array<{center: {x: number, y: number}, openness: number, speed: number}>} hand
  * @param {{rms: number}} audio
- * @param {number} dt - elapsed time in ms
+ * @param {number} dt - waktu berlalu (ms)
  * @returns {Array<{type: string, payload?: object}>}
  */
 export function update(game, hand, audio, dt) {
@@ -172,7 +171,7 @@ export function update(game, hand, audio, dt) {
     return events;
   }
 
-  // phase === 'flying': the ball grows toward the screen.
+  // phase === 'flying': bola membesar mendekati layar.
   game.flightMs += dt;
   const { ball, kick } = game;
   const t = Math.min(game.flightMs / kick.durationMs, 1);
@@ -183,11 +182,11 @@ export function update(game, hand, audio, dt) {
   ball.y = startY + (kick.targetY - startY) * t;
   ball.inHitZone = ball.scale >= HIT_ZONE.min && ball.scale <= HIT_ZONE.max;
 
-  // TODO (C3): check catch/parry against `hand` while ball.inHitZone; add 1 to game.saves.
-  // TODO (C4): shout power-up from `audio.rms`.
+  // TODO (C3): cek tangkap/tangkis dengan `hand` saat ball.inHitZone; tambah game.saves.
+  // TODO (C4): power-up teriakan dari `audio.rms`.
 
   if (t >= 1) {
-    // Ball reached the screen without being stopped.
+    // Bola sampai layar tanpa dihentikan.
     ball.active = false;
     ball.inHitZone = false;
     game.conceded += 1;
@@ -198,7 +197,7 @@ export function update(game, hand, audio, dt) {
   return events;
 }
 
-/** Resets score and shout counter for a new round. */
+/** Mereset skor dan jatah teriak untuk ronde baru. */
 export function resetRound(game) {
   game.score = 0;
   game.saves = 0;

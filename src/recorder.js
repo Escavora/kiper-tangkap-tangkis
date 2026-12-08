@@ -24,8 +24,8 @@ const CHUNK_MS = 1000;
 
 /**
  * @param {HTMLCanvasElement} canvas
- * @param {MediaStream} audioStream - master mix from audio_fx
- * @returns {object} recorder handle
+ * @param {MediaStream} audioStream - mix utama dari audio_fx
+ * @returns {object} handle recorder
  */
 export function createRecorder(canvas, audioStream) {
   const stream = new MediaStream([

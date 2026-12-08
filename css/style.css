@@ -26,7 +26,7 @@ body {
 
 .stage {
   position: relative;
-  /* Fill the viewport but leave room for the title and buttons; keep 16:9. */
+  /* Penuhi layar, sisakan ruang untuk judul dan tombol; rasio tetap 16:9. */
   width: min(100%, calc((100vh - 7.5rem) * 16 / 9));
 }
 

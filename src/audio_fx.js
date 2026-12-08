@@ -1,6 +1,5 @@
 /**
- * Analisis audio (volume mic / deteksi teriakan) dan efek suara:
- * gema stadion, peluit kiri/kanan, serta bunyi "dug"/"plak".
+ * Deteksi teriakan dan efek suara (gema, peluit, "dug"/"plak").
  * Semua suara dicampur ke satu jalur untuk speaker dan rekaman.
  */
 
@@ -50,12 +49,12 @@ const GOAL_FADE_IN_S = 0.05;
 const GOAL_FADE_OUT_S = 0.8;
 
 /**
- * Sorakan dipotong maksimal segini (detik). Tendangan berikutnya bisa datang
- * 1,5 detik setelah gol, jadi sorakan penuh 5 detik menumpuk dengan bola baru.
+ * Durasi maks sorakan (detik). Tendangan baru bisa datang 1,5 detik setelah
+ * gol, jadi sorakan penuh 5 detik akan menumpuk.
  */
 const GOAL_MAX_S = 3;
 
-/** Saat peluit berikutnya bunyi, sorakan yang masih jalan diredam secepat ini (detik). */
+/** Lama meredam sorakan saat peluit berikutnya bunyi (detik). */
 const GOAL_DUCK_S = 0.3;
 
 /**
@@ -180,7 +179,7 @@ export function enableEcho(engine, durationMs) {
   gate.setValueAtTime(gate.value, t);
   gate.linearRampToValueAtTime(1, t + ECHO_FADE_S);
 
-  // Yang ditutup hanya masukan mic, jadi sisa pantulan tetap meredup alami.
+  // Hanya input mic yang ditutup; sisa pantulan meredup alami.
   const end = t + durationMs / 1000;
   gate.setValueAtTime(1, end);
   gate.linearRampToValueAtTime(0, end + ECHO_FADE_S);
@@ -203,7 +202,7 @@ export function playWhistle(engine, pan) {
   panner.pan.value = Math.max(-1, Math.min(1, pan));
   panner.connect(engine.master);
 
-  // Nada tinggi yang bergetar cepat, seperti peluit wasit yang ada bola kecilnya.
+  // Nada tinggi bergetar cepat, seperti peluit wasit.
   const osc = ctx.createOscillator();
   osc.frequency.value = WHISTLE_HZ;
   const trill = ctx.createOscillator();

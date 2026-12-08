@@ -1,6 +1,6 @@
 /**
- * Entry point: wires all modules together and runs the game loop
- * (requestAnimationFrame) along with the FPS and latency counters.
+ * Titik masuk: menyambungkan semua modul, menjalankan game loop,
+ * serta menghitung FPS dan latensi.
  */
 
 import { startCapture } from './capture.js';
@@ -37,22 +37,22 @@ const btnCalibrate = document.getElementById('btn-calibrate');
 const btnDebug = document.getElementById('btn-debug');
 const downloadLink = document.getElementById('download-link');
 
-/** Calibration poses, in the order the player is asked for them. */
+/** Urutan pose kalibrasi. */
 const CALIBRATION_STEPS = [
   { pose: 'open', label: 'Buka telapak tangan' },
   { pose: 'fist', label: 'Kepalkan tangan' },
 ];
 const CALIBRATION_STEP_MS = 2500;
-/** Samples are skipped this long into each step while the hand changes pose. */
+/** Sampel di awal tiap langkah dibuang, saat tangan masih ganti pose. */
 const CALIBRATION_SETTLE_MS = 700;
 const NOTICE_MS = 3000;
-/** How long the "peluit dari kiri/kanan" cue stays on screen. */
+/** Lama tanda "peluit dari kiri/kanan" tampil. */
 const WHISTLE_CUE_MS = 1000;
 
-/** Hand size in canvas pixels that draws the glove at scale 1. */
+/** Ukuran tangan (piksel canvas) yang menggambar sarung pada skala 1. */
 const GLOVE_REFERENCE_SIZE = 100;
 
-/** A hidden tab pauses the loop; without a cap the ball would jump on return. */
+/** Loop berhenti saat tab tersembunyi; dibatasi supaya bola tidak melompat. */
 const MAX_DT_MS = 100;
 
 const stats = {
@@ -71,18 +71,18 @@ const trackHands = createHandTracker(canvas.width, canvas.height);
 let lastVideoTime = -1;
 let hands = [];
 let tracked = [];
-/** Running calibration: { step, startedAt, samples, values } or null. */
+/** Kalibrasi berjalan: { step, startedAt, samples, values } atau null. */
 let calibration = null;
-/** Message drawn on the canvas: { text, until } or null. */
+/** Pesan di canvas: { text, until } atau null. */
 let notice = null;
 let showDebug = false;
-/** performance.now() when recording started, or null when not recording. */
+/** Waktu mulai rekam (performance.now()), null kalau tidak merekam. */
 let recordStartedAt = null;
-/** Whistle side shown in the HUD: { side, until } or null. */
+/** Arah peluit di HUD: { side, until } atau null. */
 let whistleCue = null;
 
 /**
- * Initializes capture, models, audio, and rendering, then starts the loop.
+ * Menyiapkan kamera, model, audio, dan renderer, lalu memulai loop.
  */
 async function init() {
   const { audioContext, micSource } = await startCapture(videoEl);
@@ -90,7 +90,7 @@ async function init() {
   audio = createAudioEngine(audioContext, micSource);
   renderer = await createRenderer(canvas);
   game = createGame();
-  // createGame assumes 640x480; kicks must aim across the real canvas.
+  // createGame mengasumsikan 640x480; sasaran harus ikut ukuran canvas asli.
   game.canvas = { width: canvas.width, height: canvas.height };
   recorder = createRecorder(canvas, getOutputStream(audio));
   btnRecord.disabled = false;
@@ -99,7 +99,7 @@ async function init() {
 }
 
 /**
- * Runs once per frame: detect → analyze audio → update game → render.
+ * Sekali per frame: deteksi → analisis audio → update game → render.
  * @param {DOMHighResTimeStamp} now
  */
 function loop(now) {
@@ -107,7 +107,7 @@ function loop(now) {
   const dt = lastFrameStart ? Math.min(frameStart - lastFrameStart, MAX_DT_MS) : 0;
   updateFps(frameStart);
 
-  // The screen refreshes faster than the camera; a repeated frame would read as speed 0.
+  // Layar lebih cepat dari kamera; frame berulang terbaca kecepatan 0.
   const isNewVideoFrame = videoEl.currentTime !== lastVideoTime;
   if (isNewVideoFrame) {
     lastVideoTime = videoEl.currentTime;
@@ -116,38 +116,38 @@ function loop(now) {
   }
 
   stats.rms = getRms(audio.analyser);
-  // Kicks pause during calibration so the player can hold a pose.
+  // Tendangan berhenti selama kalibrasi supaya pemain bisa menahan pose.
   if (calibration) stepCalibration(frameStart, isNewVideoFrame);
   else handleEvents(update(game, tracked, { rms: stats.rms }, dt), frameStart);
 
-  // video_fx has no renderer until C5, so the preview stands in until then.
+  // Renderer video_fx belum ada (C5), sementara pakai drawPreview.
   if (renderer) drawScene(dt);
   else drawPreview();
   drawOverlay(frameStart);
   drawNotice(frameStart);
 
-  // Only frames that ran detection, or the number flips between two values.
+  // Hanya frame yang menjalankan deteksi, supaya angkanya tidak bolak-balik.
   if (isNewVideoFrame) stats.latencyMs = performance.now() - frameStart;
   requestAnimationFrame(loop);
 }
 
 /**
- * Updates the FPS value in `stats`.
+ * Memperbarui nilai FPS di `stats`.
  * @param {DOMHighResTimeStamp} frameStart
  */
 function updateFps(frameStart) {
   if (lastFrameStart) {
     const fps = 1000 / (frameStart - lastFrameStart);
-    // Smoothed so the number is readable instead of flickering every frame.
+    // Dihaluskan supaya angkanya mudah dibaca.
     stats.fps = stats.fps ? stats.fps * 0.9 + fps * 0.1 : fps;
   }
   lastFrameStart = frameStart;
 }
 
 /**
- * Collects hand openness for the current calibration pose, then moves to the
- * next pose. The game is only updated once every pose has a value, so a failed
- * try never pairs a new open value with an old fist value.
+ * Mengumpulkan openness untuk pose saat ini, lalu lanjut ke pose berikutnya.
+ * Game baru diperbarui setelah semua pose berhasil, supaya nilai lama dan baru
+ * tidak tercampur.
  * @param {DOMHighResTimeStamp} now
  * @param {boolean} isNewVideoFrame
  */
@@ -163,7 +163,7 @@ function stepCalibration(now, isNewVideoFrame) {
     finishCalibration(now, 'Kalibrasi gagal: tangan tidak terlihat. Coba lagi.');
     return;
   }
-  // Median, so a frame caught mid-change does not drag the value.
+  // Median, supaya frame saat ganti pose tidak menggeser nilai.
   samples.sort((a, b) => a - b);
   values.push(samples[Math.floor(samples.length / 2)]);
 
@@ -186,7 +186,7 @@ function stepCalibration(now, isNewVideoFrame) {
 
 /**
  * @param {DOMHighResTimeStamp} now
- * @param {string} text - result shown to the player
+ * @param {string} text - hasil yang ditampilkan ke pemain
  */
 function finishCalibration(now, text) {
   calibration = null;
@@ -195,7 +195,7 @@ function finishCalibration(now, text) {
 }
 
 /**
- * Draws the calibration prompt, or the last result for a few seconds.
+ * Menggambar instruksi kalibrasi, atau hasilnya selama beberapa detik.
  * @param {DOMHighResTimeStamp} now
  */
 function drawNotice(now) {
@@ -220,7 +220,7 @@ function drawNotice(now) {
 }
 
 /**
- * Turns game events into sounds and screen effects.
+ * Mengubah event game menjadi suara dan efek layar.
  * @param {ReturnType<typeof update>} events
  * @param {DOMHighResTimeStamp} now
  */
@@ -240,8 +240,8 @@ function handleEvents(events, now) {
 }
 
 /**
- * Draws one frame through video_fx, back to front.
- * @param {number} dt - elapsed time in ms
+ * Menggambar satu frame lewat video_fx, dari belakang ke depan.
+ * @param {number} dt - waktu berlalu (ms)
  */
 function drawScene(dt) {
   drawFrame(renderer, videoEl);
@@ -259,8 +259,8 @@ function drawScene(dt) {
 }
 
 /**
- * HUD on every frame, plus the debug panel when toggled on. Works with or
- * without the C5 renderer, since both functions only need a 2D context.
+ * HUD tiap frame, plus panel debug kalau aktif. Tetap jalan tanpa renderer C5
+ * karena hanya butuh context 2D.
  * @param {DOMHighResTimeStamp} now
  */
 function drawOverlay(now) {
@@ -284,21 +284,20 @@ function drawOverlay(now) {
 }
 
 /**
- * Draws the mirrored webcam, a placeholder ball, and a dot on each palm.
- * shortcut: draws directly instead of through video_fx; drawFrame, drawBall, and
- * drawGlove (C5) replace it.
+ * Menggambar webcam tercermin, bola sementara, dan titik di tiap telapak.
+ * shortcut: digambar langsung; diganti drawFrame, drawBall, dan drawGlove (C5).
  */
 function drawPreview() {
   const { width, height } = canvas;
 
   ctx.save();
-  // Mirror inside the canvas (not CSS) so recordings come out mirrored too.
+  // Dicerminkan di canvas (bukan CSS) supaya rekaman ikut tercermin.
   ctx.translate(width, 0);
   ctx.scale(-1, 1);
   ctx.drawImage(videoEl, 0, 0, width, height);
   ctx.restore();
 
-  // shortcut: plain circle so the game loop is visible; drawBall (C5) replaces it.
+  // shortcut: lingkaran polos supaya game loop terlihat; diganti drawBall (C5).
   if (game.ball.active) {
     ctx.fillStyle = game.ball.inHitZone ? '#ff5252' : '#fff';
     ctx.beginPath();
@@ -306,7 +305,7 @@ function drawPreview() {
     ctx.fill();
   }
 
-  // Glove stand-in: filled when open, ring when a fist. Already mirrored by the tracker.
+  // Pengganti sarung: penuh = terbuka, cincin = kepal. Sudah dicerminkan tracker.
   ctx.fillStyle = '#ffeb3b';
   ctx.strokeStyle = '#ffeb3b';
   ctx.lineWidth = 4;
@@ -318,7 +317,7 @@ function drawPreview() {
   }
 }
 
-/** Toggles recording; on stop, the download link points at the new video. */
+/** Mulai/stop rekam; saat stop, link unduh diarahkan ke video baru. */
 btnRecord.addEventListener('click', async () => {
   if (recorder.mediaRecorder.state === 'inactive') {
     startRecording(recorder);
@@ -359,7 +358,7 @@ btnStart.addEventListener('click', async () => {
   } catch (err) {
     console.error(err);
     alert(`Kamera atau model gagal dibuka: ${err.message}`);
-    // Let the player retry, e.g. after allowing camera access.
+    // Bisa dicoba lagi, mis. setelah izin kamera diberikan.
     btnStart.disabled = false;
     btnStart.textContent = 'Mulai';
   }

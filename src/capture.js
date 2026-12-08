@@ -1,12 +1,11 @@
 /**
- * Media capture: webcam and microphone via getUserMedia,
- * plus the shared AudioContext.
+ * Mengambil webcam dan mic lewat getUserMedia, plus AudioContext bersama.
  */
 
 /**
- * 16:9 like most laptop webcams; same height as 640x480, so detection cost barely changes.
- * shortcut: assumes the browser delivers 16:9 (Chrome crops/scales to fit); if a camera
- * returns 4:3 the picture stretches sideways, so crop in drawFrame if that shows up.
+ * 16:9 seperti webcam laptop umumnya; tinggi tetap 480, jadi beban deteksi hampir sama.
+ * shortcut: menganggap browser memberi 16:9; kalau kamera memberi 4:3 gambar melebar,
+ * potong di drawFrame kalau itu terjadi.
  */
 export const VIDEO_CONSTRAINTS = {
   width: 854,
@@ -15,7 +14,7 @@ export const VIDEO_CONSTRAINTS = {
 };
 
 /**
- * Requests webcam + mic access and prepares the <video> element.
+ * Meminta izin webcam + mic dan menyiapkan elemen <video>.
  * @param {HTMLVideoElement} videoEl
  * @returns {Promise<{
  *   stream: MediaStream,
@@ -26,7 +25,7 @@ export const VIDEO_CONSTRAINTS = {
 export async function startCapture(videoEl) {
   const stream = await navigator.mediaDevices.getUserMedia({
     video: VIDEO_CONSTRAINTS,
-    // Auto gain flattens volume spikes, which would hide shouts from the RMS check.
+    // Auto gain meratakan volume, sehingga teriakan tidak terbaca RMS.
     audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
   });
 
@@ -40,7 +39,7 @@ export async function startCapture(videoEl) {
 }
 
 /**
- * Stops all tracks and closes the AudioContext.
+ * Mematikan semua track dan menutup AudioContext.
  * @param {MediaStream} stream
  * @param {AudioContext} audioContext
  */

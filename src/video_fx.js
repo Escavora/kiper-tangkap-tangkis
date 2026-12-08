@@ -1,19 +1,19 @@
 /**
- * Canvas 2D rendering: webcam frame, glove and ball sprites,
- * particles, score/FPS overlay, screen shake, and debug panel.
+ * Render Canvas 2D: webcam, sprite sarung dan bola, partikel,
+ * HUD skor/FPS, guncangan layar, dan panel debug.
  */
 
 /**
- * Prepares the 2D context and loads sprites.
+ * Menyiapkan context 2D dan memuat sprite.
  * @param {HTMLCanvasElement} canvas
- * @returns {Promise<object>} renderer handle
+ * @returns {Promise<object>} handle renderer
  */
 export async function createRenderer(canvas) {
   // TODO
 }
 
 /**
- * Draws the current webcam frame as the background.
+ * Menggambar frame webcam sebagai latar.
  * @param {object} renderer
  * @param {HTMLVideoElement} videoEl
  */
@@ -22,8 +22,7 @@ export function drawFrame(renderer, videoEl) {
 }
 
 /**
- * Glove sprite attached to the palm, switching open/closed and rotated
- * to follow the hand direction.
+ * Sprite sarung di telapak: ganti buka/tutup dan ikut arah tangan.
  * @param {object} renderer
  * @param {{x: number, y: number, angle: number, isOpen: boolean, scale: number}} glove
  */
@@ -32,8 +31,8 @@ export function drawGlove(renderer, glove) {
 }
 
 /**
- * Pseudo-3D ball that grows as it approaches, with a target ring
- * when it is inside the hit zone (scale 0.8–1.0).
+ * Bola pseudo-3D yang membesar saat mendekat, dengan cincin target
+ * di hit zone (skala 0.8–1.0).
  * @param {object} renderer
  * @param {{x: number, y: number, scale: number, inHitZone: boolean}} ball
  */
@@ -42,7 +41,7 @@ export function drawBall(renderer, ball) {
 }
 
 /**
- * Spawns grass particles at a position (used on parry).
+ * Memunculkan partikel rumput di suatu posisi (saat tangkis).
  * @param {object} renderer
  * @param {{x: number, y: number}} origin
  * @param {{vx: number, vy: number}} direction
@@ -51,12 +50,12 @@ export function spawnParticles(renderer, origin, direction) {
   // TODO
 }
 
-/** Updates and draws active particles. */
+/** Memperbarui dan menggambar partikel aktif. */
 export function drawParticles(renderer, dt) {
   // TODO
 }
 
-/** Net shake + screen shake when a goal is conceded. */
+/** Guncangan jaring + layar saat kebobolan. */
 export function triggerGoalShake(renderer) {
   // TODO
 }
@@ -64,7 +63,7 @@ export function triggerGoalShake(renderer) {
 const HUD_BG = 'rgba(15, 26, 20, 0.85)';
 const HUD_ACCENT = '#d4ff3a';
 
-/** Dark rounded box behind HUD text. */
+/** Kotak gelap membulat di belakang teks HUD. */
 function fillBox(ctx, x, y, w, h, radius) {
   ctx.fillStyle = HUD_BG;
   ctx.beginPath();
@@ -79,8 +78,8 @@ function formatClock(ms) {
 }
 
 /**
- * Score bar (top center), FPS and latency (bottom left), REC timer (top right),
- * and the whistle side cue. Uses only renderer.ctx.
+ * Skor (atas tengah), FPS dan latensi (kiri bawah), timer REC (kanan atas),
+ * dan tanda arah peluit. Hanya memakai renderer.ctx.
  * @param {{ctx: CanvasRenderingContext2D}} renderer
  * @param {{score: number, saves: number, conceded: number, shoutsLeft: number,
  *   fps: number, latencyMs: number, recordingMs: number | null,
@@ -92,7 +91,7 @@ export function drawHud(renderer, hud) {
   ctx.save();
   ctx.textBaseline = 'middle';
 
-  // Score bar: three parts measured first so the box fits them.
+  // Bar skor: ukur dulu tiga teksnya supaya kotaknya pas.
   const parts = [
     { text: `Skor ${hud.score}`, font: 'bold 20px sans-serif', color: '#fff' },
     { text: `Selamat ${hud.saves} · Kebobolan ${hud.conceded}`, font: '13px sans-serif', color: '#fff' },
@@ -115,7 +114,7 @@ export function drawHud(renderer, hud) {
     x += part.width + gap;
   }
 
-  // FPS and latency, always shown.
+  // FPS dan latensi, selalu tampil.
   ctx.font = 'bold 14px sans-serif';
   const perf = `${hud.fps.toFixed(0)} FPS · ${hud.latencyMs.toFixed(0)} ms`;
   fillBox(ctx, 10, height - 38, ctx.measureText(perf).width + 20, 28, 8);
@@ -151,16 +150,16 @@ export function drawHud(renderer, hud) {
 }
 
 /**
- * Debug view: hand landmarks, palm center and direction, and the numbers behind
- * catch/parry (openness, speed) and shouts (mic RMS). Uses only renderer.ctx.
+ * Panel debug: landmark, pusat dan arah telapak, openness, speed, dan RMS mic.
+ * Hanya memakai renderer.ctx.
  * @param {{ctx: CanvasRenderingContext2D}} renderer
  * @param {{
  *   landmarks: Array<Array<{x: number, y: number}>>,
  *   hands: Array<{center: {x: number, y: number}, size: number, angle: number,
  *     openness: number, speed: number, isOpen: boolean}>,
  *   rms: number
- * }} debug - landmarks as MediaPipe gives them (0..1, not mirrored);
- *   hands from the tracker (canvas pixels, already mirrored)
+ * }} debug - landmarks asli MediaPipe (0..1, belum dicerminkan);
+ *   hands dari tracker (piksel canvas, sudah dicerminkan)
  */
 export function drawDebugPanel(renderer, debug) {
   const { ctx } = renderer;
@@ -187,7 +186,7 @@ export function drawDebugPanel(renderer, debug) {
     ctx.moveTo(x, y);
     ctx.lineTo(x + Math.sin(hand.angle) * hand.size, y - Math.cos(hand.angle) * hand.size);
     ctx.stroke();
-    // Number next to the circle ties it to its row in the panel.
+    // Nomor ini cocok dengan baris di panel.
     ctx.fillStyle = '#00e676';
     ctx.fillText(`${i + 1}`, x + 14, y);
   });

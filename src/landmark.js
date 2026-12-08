@@ -1,30 +1,30 @@
 /**
- * Hand tracking with MediaPipe Tasks Vision (Hand Landmarker)
- * and helpers to derive palm center, hand size, openness, and velocity.
+ * Pelacakan tangan dengan MediaPipe Hand Landmarker, plus hitungan
+ * pusat telapak, ukuran tangan, openness, dan kecepatan.
  */
 
-// Imported inside initHandLandmarker so the math below also loads in Node tests.
+// Di-import di dalam initHandLandmarker supaya hitungan di bawah bisa dites di Node.
 const BUNDLE_URL =
   'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs';
 const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm';
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
-/** Landmark indices used to compute the palm center. */
+/** Indeks landmark untuk pusat telapak. */
 export const PALM_LANDMARKS = [0, 5, 9, 17];
 
-/** Fingertip landmark indices used to compute openness. */
+/** Indeks landmark ujung jari untuk openness. */
 export const FINGERTIP_LANDMARKS = [8, 12, 16, 20];
 
-/** Max consecutive frames to reuse the last position when a hand is lost. */
+/** Maks. frame beruntun memakai posisi terakhir saat tangan hilang. */
 export const MAX_LOST_FRAMES = 2;
 
-/** Weight of the newest position when smoothing (1 = no smoothing). */
+/** Bobot posisi terbaru saat smoothing (1 = tanpa smoothing). */
 export const SMOOTH_ALPHA = 0.5;
 
 /**
- * Loads the Hand Landmarker model.
- * @returns {Promise<object>} HandLandmarker instance
+ * Memuat model Hand Landmarker.
+ * @returns {Promise<object>} instance HandLandmarker
  */
 export async function initHandLandmarker() {
   const { FilesetResolver, HandLandmarker } = await import(BUNDLE_URL);
@@ -32,33 +32,33 @@ export async function initHandLandmarker() {
   const options = (delegate) => ({
     baseOptions: { modelAssetPath: MODEL_URL, delegate },
     runningMode: 'VIDEO',
-    // Two hands so a two-palm clamp on the ball can count as a catch.
+    // Dua tangan, supaya menjepit bola dengan dua telapak bisa dihitung tangkapan.
     numHands: 2,
   });
 
   try {
     return await HandLandmarker.createFromOptions(vision, options('GPU'));
   } catch {
-    // Some laptops lack WebGL2 support for the GPU delegate.
+    // Sebagian laptop tidak mendukung WebGL2 untuk GPU delegate.
     return HandLandmarker.createFromOptions(vision, options('CPU'));
   }
 }
 
 /**
- * Runs detection on the current video frame.
+ * Menjalankan deteksi pada frame video saat ini.
  * @param {object} landmarker
  * @param {HTMLVideoElement} videoEl
  * @param {DOMHighResTimeStamp} timestamp
- * @returns {Array<Array<{x: number, y: number, z: number}>>} landmarks per hand
+ * @returns {Array<Array<{x: number, y: number, z: number}>>} landmark per tangan
  */
 export function detectHands(landmarker, videoEl, timestamp) {
-  // No decoded frame yet (HAVE_CURRENT_DATA = 2), so there is nothing to detect.
+  // Belum ada frame untuk dideteksi (HAVE_CURRENT_DATA = 2).
   if (videoEl.readyState < 2) return [];
   return landmarker.detectForVideo(videoEl, timestamp).landmarks;
 }
 
 /**
- * Palm center = mean of landmarks 0, 5, 9, 17.
+ * Pusat telapak = rata-rata landmark 0, 5, 9, 17.
  * @param {Array<{x: number, y: number}>} landmarks
  * @returns {{x: number, y: number}}
  */
@@ -71,7 +71,7 @@ export function getPalmCenter(landmarks) {
 }
 
 /**
- * Hand size = distance from landmark 0 to 9 (scale reference).
+ * Ukuran tangan = jarak landmark 0 ke 9 (acuan skala).
  * @param {Array<{x: number, y: number}>} landmarks
  * @returns {number}
  */
@@ -80,7 +80,7 @@ export function getHandSize(landmarks) {
 }
 
 /**
- * Openness = mean fingertip-to-palm-center distance / hand size.
+ * Openness = rata-rata jarak ujung jari ke pusat telapak / ukuran tangan.
  * @param {Array<{x: number, y: number}>} landmarks
  * @returns {number}
  */
@@ -96,7 +96,7 @@ export function getOpenness(landmarks) {
 }
 
 /**
- * Velocity = palm displacement between frames / hand size.
+ * Kecepatan = perpindahan telapak antar frame / ukuran tangan.
  * @param {{x: number, y: number}} prevCenter
  * @param {{x: number, y: number}} currCenter
  * @param {number} handSize
@@ -110,7 +110,7 @@ export function getHandVelocity(prevCenter, currCenter, handSize) {
 }
 
 /**
- * Exponential moving average for smoothing a 2D point.
+ * Exponential moving average untuk menghaluskan titik 2D.
  * @param {{x: number, y: number}} prev
  * @param {{x: number, y: number}} next
  * @param {number} alpha
@@ -124,22 +124,22 @@ export function smoothPoint(prev, next, alpha) {
 }
 
 /**
- * Follows up to two hands across camera frames. Call the returned function once
- * per new camera frame (not per screen refresh), because speed is per frame.
- * Output is in mirrored canvas pixels, the same space as the game's ball.
- * angle is in radians for ctx.rotate: 0 = fingers up, positive = clockwise.
- * A hand keeps its place in the returned array while it stays tracked.
- * shortcut: hands are matched by distance only, so two crossing hands can swap;
- * use MediaPipe handedness if that shows up in play.
- * @param {number} width - canvas width
- * @param {number} height - canvas height
+ * Melacak maksimal dua tangan. Panggil fungsi hasilnya sekali per frame kamera
+ * (bukan per refresh layar), karena speed dihitung per frame.
+ * Keluaran: piksel canvas tercermin, sama dengan koordinat bola.
+ * angle (radian, untuk ctx.rotate): 0 = jari ke atas, positif = searah jarum jam.
+ * Urutan tangan di array tetap selama masih terlacak.
+ * shortcut: tangan dicocokkan lewat jarak saja, jadi dua tangan yang bersilangan
+ * bisa tertukar; pakai handedness MediaPipe kalau itu terjadi.
+ * @param {number} width - lebar canvas
+ * @param {number} height - tinggi canvas
  * @returns {(hands: Array<Array<{x: number, y: number}>>) => Array<{
  *   center: {x: number, y: number}, size: number, openness: number,
  *   angle: number, vx: number, vy: number, speed: number
  * }>}
  */
 export function createHandTracker(width, height) {
-  // One entry per tracked hand: { hand, lost }.
+  // Satu entri per tangan terlacak: { hand, lost }.
   let tracks = [];
 
   const measure = (points, track) => {
@@ -148,7 +148,7 @@ export function createHandTracker(width, height) {
     const prev = track?.hand.center;
     const center = prev ? smoothPoint(prev, raw, SMOOTH_ALPHA) : raw;
     const velocity = getHandVelocity(prev ?? center, center, size);
-    // Movement across dropped frames is spread over them.
+    // Gerakan selama frame hilang dibagi rata ke frame tersebut.
     const frames = (track?.lost ?? 0) + 1;
     return {
       lost: 0,
@@ -165,12 +165,12 @@ export function createHandTracker(width, height) {
   };
 
   return (detected) => {
-    // Pixels, not 0..1, so distances are not squashed by the 4:3 frame.
+    // Pakai piksel, bukan 0..1, supaya jarak tidak gepeng oleh rasio frame.
     const candidates = detected.map((hand) =>
       hand.map((p) => ({ x: (1 - p.x) * width, y: p.y * height })),
     );
 
-    // MediaPipe may swap the order of two hands, so pair the closest ones first.
+    // Urutan tangan dari MediaPipe bisa tertukar, jadi pasangkan yang terdekat dulu.
     const pairs = tracks
       .flatMap((track) =>
         candidates.map((points) => {
@@ -192,7 +192,7 @@ export function createHandTracker(width, height) {
       ...tracks.map((track) => {
         const points = matches.get(track);
         if (points) return measure(points, track);
-        // Hold the last position; zero speed so it can never count as a swing.
+        // Tahan posisi terakhir; speed 0 supaya tidak dihitung ayunan.
         return { lost: track.lost + 1, hand: { ...track.hand, vx: 0, vy: 0, speed: 0 } };
       }),
       ...candidates.filter((points) => !used.has(points)).map((points) => measure(points)),
