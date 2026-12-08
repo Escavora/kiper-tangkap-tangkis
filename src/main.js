@@ -13,7 +13,9 @@ import {
   playCatchSound,
   playParrySound,
   playGoalSound,
+  getOutputStream,
 } from './audio_fx.js';
+import { createRecorder, startRecording, stopRecording, createDownloadLink } from './recorder.js';
 import {
   createRenderer,
   drawFrame,
@@ -29,6 +31,8 @@ const videoEl = document.getElementById('webcam');
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 const btnStart = document.getElementById('btn-start');
+const btnRecord = document.getElementById('btn-record');
+const downloadLink = document.getElementById('download-link');
 
 /**
  * Openness above this draws the open glove (measured: 1.03 open, 0.24 fist).
@@ -52,6 +56,7 @@ let landmarker = null;
 let audio = null;
 let renderer = null;
 let game = null;
+let recorder = null;
 let lastFrameStart = 0;
 const trackHands = createHandTracker(canvas.width, canvas.height);
 let lastVideoTime = -1;
@@ -67,7 +72,8 @@ async function init() {
   audio = createAudioEngine(audioContext, micSource);
   renderer = await createRenderer(canvas);
   game = createGame();
-  // TODO (M3): createRecorder, once audio_fx exposes its output stream (B6).
+  recorder = createRecorder(canvas, getOutputStream(audio));
+  btnRecord.disabled = false;
   requestAnimationFrame(loop);
 }
 
@@ -223,6 +229,25 @@ function drawPreview(hands, tracked) {
     );
   });
 }
+
+/** Toggles recording; on stop, the download link points at the new video. */
+btnRecord.addEventListener('click', async () => {
+  if (recorder.mediaRecorder.state === 'inactive') {
+    startRecording(recorder);
+    downloadLink.hidden = true;
+    btnRecord.textContent = 'Berhenti';
+    return;
+  }
+  btnRecord.disabled = true;
+  try {
+    createDownloadLink(await stopRecording(recorder), downloadLink);
+  } catch (err) {
+    console.error(err);
+    alert(`Rekaman gagal disimpan: ${err.message}`);
+  }
+  btnRecord.textContent = 'Rekam';
+  btnRecord.disabled = false;
+});
 
 btnStart.addEventListener('click', async () => {
   btnStart.disabled = true;
