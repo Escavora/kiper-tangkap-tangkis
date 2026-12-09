@@ -27,6 +27,9 @@ How to update:
 
 ### Added
 
+- `2026-12-10 01:04 WIB` — Side panels on wide screens: a move reminder that lights up on
+  each move, plus best score, streak and a log of recent kicks, over a blurred camera
+  backdrop (bc0013f, @Escavora)
 - `2026-12-10 00:45 WIB` — How-to-play screen before the game starts (catch, parry, shout,
   whistle, how to win), also shown while the model loads and after Selesai
   (8c3e1e9, @ElfaNovianaa)
