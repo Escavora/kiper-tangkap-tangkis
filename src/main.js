@@ -37,6 +37,7 @@ import {
   createGame,
   update,
   resetRound,
+  SCORE,
   calibrate,
   getOpenThreshold,
   isHandOpen,
@@ -54,6 +55,7 @@ const btnRecord = document.getElementById('btn-record');
 const btnCalibrate = document.getElementById('btn-calibrate');
 const btnDebug = document.getElementById('btn-debug');
 const downloadLink = document.getElementById('download-link');
+const howTo = document.getElementById('how-to');
 
 /** Urutan pose kalibrasi. */
 const CALIBRATION_STEPS = [
@@ -131,6 +133,7 @@ async function init() {
   resultHover = { id: null, since: 0 };
   btnRecord.disabled = false;
   btnCalibrate.disabled = false;
+  howTo.hidden = true;
   running = true;
   requestAnimationFrame(loop);
 }
@@ -150,8 +153,8 @@ async function stopGame() {
   if (capture) stopCapture(capture.stream, capture.audioContext);
   capture = null;
   videoEl.srcObject = null;
-  // Canvas kosong memperlihatkan lagi petunjuk "Tekan Mulai" di belakangnya.
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  howTo.hidden = false;
   btnStart.textContent = 'Mulai';
   btnStart.disabled = false;
 }
@@ -433,6 +436,20 @@ function drawPreview() {
     else ctx.stroke();
   }
 }
+
+/** Angka di layar cara main diambil dari aturan game, supaya selalu cocok. */
+function fillHowTo() {
+  const rules = {
+    catch: SCORE.CATCH,
+    parry: SCORE.PARRY,
+    'shout-seconds': SHOUT.DURATION_MS / 1000,
+    shouts: SHOUT.MAX_PER_ROUND,
+    'win-score': ROUND.WIN_SCORE,
+    'max-conceded': ROUND.MAX_CONCEDED,
+  };
+  for (const el of howTo.querySelectorAll('[data-rule]')) el.textContent = rules[el.dataset.rule];
+}
+fillHowTo();
 
 /** Menghentikan rekaman dan mengarahkan link unduh ke video baru. */
 async function finishRecording() {

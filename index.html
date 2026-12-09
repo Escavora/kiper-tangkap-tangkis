@@ -16,6 +16,41 @@
       <!-- Video webcam mentah; disembunyikan, digambar ke canvas tiap frame -->
       <video id="webcam" playsinline muted></video>
       <canvas id="game-canvas" width="854" height="480"></canvas>
+
+      <!-- Cara main: tampil sebelum Mulai (juga saat model dimuat) dan setelah Selesai.
+           Angka di data-rule diisi main.js dari konstanta game.js. -->
+      <div id="how-to" class="how-to">
+        <h2 class="how-to__title">Cara Main</h2>
+        <ol class="how-to__steps">
+          <li class="how-to__step">
+            <span class="how-to__icon" aria-hidden="true">✋✊</span>
+            <span class="how-to__name">Tangkap <em>+<span data-rule="catch">3</span></em></span>
+            <span class="how-to__text">Buka telapak, lalu genggam saat bola sampai di sarung. Bisa juga jepit bola dengan dua tangan.</span>
+          </li>
+          <li class="how-to__step">
+            <span class="how-to__icon" aria-hidden="true">👋</span>
+            <span class="how-to__name">Tepis <em>+<span data-rule="parry">1</span></em></span>
+            <span class="how-to__text">Ayunkan tangan cepat menyapu bola.</span>
+          </li>
+          <li class="how-to__step">
+            <span class="how-to__icon" aria-hidden="true">📣</span>
+            <span class="how-to__name">Teriak</span>
+            <span class="how-to__text">Teriak keras: sarung membesar <span data-rule="shout-seconds">2</span> detik. Maks. <span data-rule="shouts">3</span>× per ronde.</span>
+          </li>
+          <li class="how-to__step">
+            <span class="how-to__icon" aria-hidden="true">🔊</span>
+            <span class="how-to__name">Dengar peluit</span>
+            <span class="how-to__text">Peluit dari kiri atau kanan menandakan arah tendangan.</span>
+          </li>
+          <li class="how-to__step">
+            <span class="how-to__icon" aria-hidden="true">🏆</span>
+            <span class="how-to__name">Menang</span>
+            <span class="how-to__text">Kumpulkan <span data-rule="win-score">20</span> poin sebelum kebobolan <span data-rule="max-conceded">3</span>×.</span>
+          </li>
+        </ol>
+        <p class="how-to__tips">Berdiri ±1 meter dari kamera sampai kedua tangan terlihat · tekan Kalibrasi sekali supaya genggaman terbaca pas</p>
+        <p class="how-to__start">Tekan <strong>Mulai</strong>, lalu izinkan kamera dan mikrofon</p>
+      </div>
     </section>
 
     <section class="controls">
