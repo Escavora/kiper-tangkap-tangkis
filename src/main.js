@@ -221,7 +221,7 @@ function drawNotice(now) {
   if (!text) return;
 
   const { width, height } = canvas;
-  ctx.font = '20px sans-serif';
+  ctx.font = '600 18px system-ui, sans-serif';
   const boxWidth = ctx.measureText(text).width + 32;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
   ctx.fillRect((width - boxWidth) / 2, height / 2 - 24, boxWidth, 48);

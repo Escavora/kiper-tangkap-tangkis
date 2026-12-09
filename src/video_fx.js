@@ -8,7 +8,7 @@
  */
 
 import { FilesetResolver, ImageSegmenter } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs';
-import { BALL_PATH, DEFLECT_MS } from './game.js';
+import { BALL_PATH, DEFLECT_MS, SHOUT } from './game.js';
 
 const VISION_VERSION_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
 const SEGMENTER_MODEL_URL =
@@ -109,6 +109,11 @@ const clamp01 = (v) => Math.min(1, Math.max(0, v));
  * @returns {Promise<object>} handle renderer
  */
 export async function createRenderer(canvas) {
+  // Canvas tidak menunggu font sendiri; tanpa ini HUD frame pertama memakai font cadangan.
+  // Didaftarkan di sini juga supaya halaman tanpa css/style.css (mis. tes) tetap memakainya.
+  const hudFont = new FontFace('Big Shoulders Display', `url(${new URL('../assets/fonts/big-shoulders-display-800.woff2', import.meta.url)})`, { weight: '800' });
+  document.fonts.add(hudFont);
+  await hudFont.load().catch((err) => console.warn('Font HUD gagal dimuat, pakai font sistem:', err));
   const entries = await Promise.all(
     Object.entries(SPRITE_FILES).map(async ([key, file]) => [key, await loadImage(new URL(file, SPRITE_DIR))]),
   );
@@ -609,14 +614,16 @@ export function drawEffects(renderer) {
     ctx.translate(p.x, p.y - 45 * easeOut(t));
     ctx.scale(pop, pop);
     ctx.lineWidth = 7;
-    ctx.font = 'bold 32px sans-serif';
+    ctx.font = display(40);
+    ctx.letterSpacing = '1.5px';
     ctx.strokeText(p.text, 0, 0);
     ctx.fillStyle = '#fff';
     ctx.fillText(p.text, 0, 0);
-    ctx.font = 'bold 40px sans-serif';
-    ctx.strokeText(p.points, 0, 40);
+    ctx.font = display(56);
+    ctx.letterSpacing = '0px';
+    ctx.strokeText(p.points, 0, 46);
     ctx.fillStyle = p.color;
-    ctx.fillText(p.points, 0, 40);
+    ctx.fillText(p.points, 0, 46);
     ctx.restore();
   }
   ctx.restore();
@@ -692,6 +699,20 @@ export function triggerGoalShake(renderer) {
 
 const HUD_BG = 'rgba(15, 26, 20, 0.85)';
 const HUD_ACCENT = '#d4ff3a';
+const HUD_MUTED = '#9bb3a3';
+/** Warna garis dan tinta gelap, sama dengan --border dan --accent-ink di css/style.css. */
+const HUD_BORDER = '#2c4a37';
+const HUD_INK = '#0f1a14';
+const SHOUT_SLOTS = SHOUT.MAX_PER_ROUND;
+
+/**
+ * Peran huruf di canvas: angka dan seruan memakai huruf papan skor (sama dengan judul
+ * halaman, dimuat di css/style.css), label kecil memakai huruf sistem, data memakai mono.
+ */
+const FONT_DISPLAY = "'Big Shoulders Display', system-ui, sans-serif";
+const FONT_LABEL = '700 12px system-ui, sans-serif';
+const FONT_DATA = '600 13px ui-monospace, Consolas, monospace';
+const display = (px) => `800 ${px}px ${FONT_DISPLAY}`;
 
 /** Kotak gelap membulat di belakang teks HUD. */
 function fillBox(ctx, x, y, w, h, radius) {
@@ -699,6 +720,12 @@ function fillBox(ctx, x, y, w, h, radius) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.fill();
+}
+
+/** Huruf label HUD: kecil, kapital, direnggangkan supaya tetap terbaca di atas video. */
+function setLabel(ctx) {
+  ctx.font = FONT_LABEL;
+  ctx.letterSpacing = '1.5px';
 }
 
 /** @param {number} ms @returns {string} mm:ss */
@@ -717,66 +744,224 @@ function formatClock(ms) {
  */
 export function drawHud(renderer, hud) {
   const { ctx } = renderer;
-  const { width, height } = ctx.canvas;
+  const { canvas } = ctx;
+  // Canvas tampil kecil (mis. di HP) membuat HUD ikut mengecil; HUD digambar lebih besar
+  // sebanding supaya label tetap terbaca. Di layar lebar skalanya 1.
+  // Maks. 1.6: papan skor (±490 px) masih muat di canvas 854 px.
+  const s = Math.min(1.6, Math.max(1, canvas.width / (canvas.clientWidth || canvas.width)));
+  const width = canvas.width / s;
+  const height = canvas.height / s;
+  const now = performance.now();
   ctx.save();
+  ctx.scale(s, s);
+
+  const boardRight = drawScoreboard(ctx, renderer, hud, width, now);
+
+  // FPS dan latensi: angka ukur, jadi huruf mono dan sengaja redup.
   ctx.textBaseline = 'middle';
-
-  // Bar skor: ukur dulu tiga teksnya supaya kotaknya pas.
-  const parts = [
-    { text: `Skor ${hud.score}`, font: 'bold 20px sans-serif', color: '#fff' },
-    { text: `Selamat ${hud.saves} · Kebobolan ${hud.conceded}`, font: '13px sans-serif', color: '#fff' },
-    { text: `Teriak ${hud.shoutsLeft}`, font: 'bold 15px sans-serif', color: HUD_ACCENT },
-  ];
-  const gap = 28;
-  const padding = 18;
-  for (const part of parts) {
-    ctx.font = part.font;
-    part.width = ctx.measureText(part.text).width;
-  }
-  const barWidth = parts.reduce((sum, p) => sum + p.width, 0) + gap * 2 + padding * 2;
-  let x = (width - barWidth) / 2;
-  fillBox(ctx, x, 10, barWidth, 40, 14);
-  x += padding;
-  for (const part of parts) {
-    ctx.font = part.font;
-    ctx.fillStyle = part.color;
-    ctx.fillText(part.text, x, 30);
-    x += part.width + gap;
-  }
-
-  // FPS dan latensi, selalu tampil.
-  ctx.font = 'bold 14px sans-serif';
+  ctx.font = FONT_DATA;
+  ctx.letterSpacing = '0px';
   const perf = `${hud.fps.toFixed(0)} FPS · ${hud.latencyMs.toFixed(0)} ms`;
   fillBox(ctx, 10, height - 38, ctx.measureText(perf).width + 20, 28, 8);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = HUD_MUTED;
   ctx.fillText(perf, 20, height - 24);
 
-  if (hud.recordingMs !== null) {
-    const rec = `REC ${formatClock(hud.recordingMs)}`;
-    const recWidth = ctx.measureText(rec).width + 40;
-    fillBox(ctx, width - recWidth - 10, 14, recWidth, 32, 14);
-    ctx.fillStyle = '#ff3b3b';
-    ctx.beginPath();
-    ctx.arc(width - recWidth + 6, 30, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.fillText(rec, width - recWidth + 18, 30);
-  }
-
-  if (hud.whistleSide) {
-    const isLeft = hud.whistleSide === 'left';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.textAlign = isLeft ? 'left' : 'right';
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = HUD_BG;
-    ctx.fillStyle = HUD_ACCENT;
-    const cue = isLeft ? '((( peluit dari kiri' : 'peluit dari kanan )))';
-    const cueX = isLeft ? 16 : width - 16;
-    ctx.strokeText(cue, cueX, 72);
-    ctx.fillText(cue, cueX, 72);
-  }
+  if (hud.recordingMs !== null) drawRecBadge(ctx, hud.recordingMs, width, now, boardRight);
+  if (hud.whistleSide) drawWhistleCue(ctx, hud.whistleSide, width, height, now);
 
   ctx.restore();
+}
+
+/**
+ * Papan skor siaran di atas tengah: petak SKOR lime (gaya tombol utama halaman) yang
+ * berdenyut saat skor naik, lalu SELAMAT dan KEBOBOLAN, lalu jatah TERIAK sebagai penanda.
+ */
+function drawScoreboard(ctx, renderer, hud, width, now) {
+  if (renderer.hudScore !== undefined && hud.score > renderer.hudScore) renderer.hudBumpAt = now;
+  renderer.hudScore = hud.score;
+  const bump = renderer.hudBumpAt ? Math.max(0, 1 - (now - renderer.hudBumpAt) / 450) : 0;
+
+  const top = 8;
+  const h = 52;
+  const baseline = top + 39;
+  const pad = 16;
+  const labelGap = 7;
+  const measureLabel = (text) => {
+    setLabel(ctx);
+    return ctx.measureText(text).width;
+  };
+  const measureNumber = (text, px) => {
+    ctx.font = display(px);
+    ctx.letterSpacing = '0px';
+    return ctx.measureText(text).width;
+  };
+
+  const score = String(hud.score);
+  const skorLabel = measureLabel('SKOR');
+  const tileW = pad + skorLabel + labelGap + Math.max(measureNumber(score, 38), 22) + pad;
+  const stats = [
+    ['SELAMAT', String(hud.saves)],
+    ['KEBOBOLAN', String(hud.conceded)],
+  ].map(([label, value]) => ({ label, value, lw: measureLabel(label), vw: measureNumber(value, 26) }));
+  const pipR = 5;
+  const pipGap = 7;
+  const pipsW = SHOUT_SLOTS * pipR * 2 + (SHOUT_SLOTS - 1) * pipGap;
+  const teriakLabel = measureLabel('TERIAK');
+  const sections = [
+    ...stats.map((st) => st.lw + labelGap + st.vw),
+    teriakLabel + labelGap + 2 + pipsW,
+  ];
+  const total = tileW + sections.reduce((sum, w) => sum + w + pad * 2, 0);
+  const x0 = (width - total) / 2;
+
+  // Panel dan bingkai: warna latar dan garis halaman.
+  ctx.fillStyle = HUD_BG;
+  ctx.strokeStyle = HUD_BORDER;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x0, top, total, h, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // Petak skor.
+  ctx.fillStyle = HUD_ACCENT;
+  ctx.beginPath();
+  ctx.roundRect(x0, top, tileW, h, [12, 0, 0, 12]);
+  ctx.fill();
+  if (bump > 0) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.45 * bump})`;
+    ctx.fill();
+  }
+  ctx.textBaseline = 'alphabetic';
+  setLabel(ctx);
+  ctx.fillStyle = 'rgba(15, 26, 20, 0.7)';
+  ctx.fillText('SKOR', x0 + pad, baseline);
+  const numX = x0 + pad + skorLabel + labelGap;
+  ctx.save();
+  // Denyut membesar dari kaki angka, jadi angka tidak melompat dari garis dasarnya.
+  ctx.translate(numX, baseline);
+  ctx.scale(1 + 0.18 * bump, 1 + 0.18 * bump);
+  ctx.font = display(38);
+  ctx.letterSpacing = '0px';
+  ctx.fillStyle = HUD_INK;
+  ctx.fillText(score, 0, 0);
+  ctx.restore();
+
+  // Bagian lain dipisah garis tipis.
+  let x = x0 + tileW;
+  const divider = () => {
+    ctx.strokeStyle = HUD_BORDER;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, top + 12);
+    ctx.lineTo(x, top + h - 12);
+    ctx.stroke();
+  };
+  stats.forEach((st, i) => {
+    if (i > 0) divider();
+    setLabel(ctx);
+    ctx.fillStyle = HUD_MUTED;
+    ctx.fillText(st.label, x + pad, baseline);
+    ctx.font = display(26);
+    ctx.letterSpacing = '0px';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(st.value, x + pad + st.lw + labelGap, baseline);
+    x += st.lw + labelGap + st.vw + pad * 2;
+  });
+
+  divider();
+  setLabel(ctx);
+  ctx.fillStyle = HUD_MUTED;
+  ctx.fillText('TERIAK', x + pad, baseline);
+  // Penanda jatah teriak: penuh = masih ada, cincin = sudah dipakai.
+  let px = x + pad + teriakLabel + labelGap + 2 + pipR;
+  for (let i = 0; i < SHOUT_SLOTS; i++) {
+    ctx.beginPath();
+    ctx.arc(px, baseline - 5, pipR, 0, Math.PI * 2);
+    if (i < hud.shoutsLeft) {
+      ctx.fillStyle = HUD_ACCENT;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = HUD_BORDER;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    px += pipR * 2 + pipGap;
+  }
+  return x0 + total;
+}
+
+/**
+ * Lencana REC kanan atas dengan titik merah yang berdenyut. Turun ke bawah papan skor
+ * kalau keduanya bertabrakan (layar sempit).
+ */
+function drawRecBadge(ctx, recordingMs, width, now, boardRight) {
+  const clock = formatClock(recordingMs);
+  setLabel(ctx);
+  const labelWidth = ctx.measureText('REC').width;
+  ctx.font = display(22);
+  ctx.letterSpacing = '0.5px';
+  const recWidth = 30 + labelWidth + 8 + ctx.measureText(clock).width + 14;
+  const left = width - recWidth - 10;
+  const y = left < boardRight + 8 ? 68 : 12;
+  fillBox(ctx, left, y, recWidth, 36, 14);
+  ctx.strokeStyle = HUD_BORDER;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.globalAlpha = 0.55 + 0.45 * Math.sin(now / 220);
+  ctx.fillStyle = '#ff3b3b';
+  ctx.beginPath();
+  ctx.arc(left + 17, y + 18, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.textBaseline = 'alphabetic';
+  setLabel(ctx);
+  ctx.fillStyle = '#fff';
+  ctx.fillText('REC', left + 30, y + 26);
+  ctx.font = display(22);
+  ctx.letterSpacing = '0.5px';
+  ctx.fillText(clock, left + 30 + labelWidth + 8, y + 26);
+}
+
+/**
+ * Arah peluit: tiga chevron lime di tepi layar yang menyala bergantian ke arah luar,
+ * dengan tulisan PELUIT DARI KIRI/KANAN di bawahnya.
+ */
+function drawWhistleCue(ctx, side, width, height, now) {
+  const isLeft = side === 'left';
+  const dir = isLeft ? -1 : 1;
+  const cy = height * 0.45;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < 3; i++) {
+    // i = 0 paling luar; gelombang terang berjalan dari dalam ke tepi.
+    const cx = isLeft ? 26 + 20 * i : width - 26 - 20 * i;
+    const alpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(now / 110 + i * 1.2));
+    ctx.beginPath();
+    ctx.moveTo(cx - dir * 12, cy - 20);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx - dir * 12, cy + 20);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = HUD_BG;
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = HUD_ACCENT;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = isLeft ? 'left' : 'right';
+  ctx.font = display(22);
+  ctx.letterSpacing = '1px';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = HUD_BG;
+  ctx.fillStyle = HUD_ACCENT;
+  const label = isLeft ? 'PELUIT DARI KIRI' : 'PELUIT DARI KANAN';
+  const lx = isLeft ? 14 : width - 14;
+  ctx.strokeText(label, lx, cy + 44);
+  ctx.fillText(label, lx, cy + 44);
 }
 
 /**
