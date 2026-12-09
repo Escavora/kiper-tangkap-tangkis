@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tes Tampilan - Bagian C</title>
+  <style>
+    body { margin:0; background:#0f1a14; color:#f2f2f2; font:15px/1.5 system-ui, sans-serif; }
+    main { max-width:900px; margin:0 auto; padding:16px; }
+    canvas { width:100%; display:block; border-radius:8px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+    button { background:#334155; color:#fff; border:1px solid #475569; border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; }
+    button[aria-pressed="true"] { background:#d4ff3a; color:#0f1a14; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Tes Tampilan (C5, C6)</h1>
+  <p>Webcam diganti latar palsu dan tangan palsu mengikuti mouse. Gerakkan mouse di atas canvas, lalu coba tombol di bawah.</p>
+  <canvas id="c" width="854" height="480"></canvas>
+  <div class="row">
+    <button id="open" aria-pressed="true">Tangan terbuka</button>
+    <button id="fist" aria-pressed="false">Tangan mengepal</button>
+    <button id="two" aria-pressed="false">Dua tangan</button>
+    <button id="shout" aria-pressed="false">Sarung teriak (×1.8)</button>
+    <button id="ball">Bola di hit zone</button>
+    <button id="parry">Tangkis (partikel)</button>
+    <button id="goal">Kebobolan (getar)</button>
+  </div>
+</main>
+
+<script type="module">
+  import { createRenderer, drawFrame, drawBall, drawGlove, drawParticles, spawnParticles,
+           triggerGoalShake, drawHud } from '../src/video_fx.js';
+  import { SHOUT, BALL_PATH } from '../src/game.js';
+
+  const canvas = document.getElementById('c');
+  const { width, height } = canvas;
+
+  // Latar palsu pengganti webcam: kamar berwarna dengan "orang" sederhana.
+  const fakeVideo = document.createElement('canvas');
+  fakeVideo.width = width; fakeVideo.height = height;
+  const f = fakeVideo.getContext('2d');
+  const sky = f.createLinearGradient(0, 0, 0, height);
+  sky.addColorStop(0, '#5b7a99'); sky.addColorStop(1, '#2f4a3a');
+  f.fillStyle = sky; f.fillRect(0, 0, width, height);
+  f.fillStyle = '#c9a27e'; f.beginPath(); f.arc(width / 2, height * 0.45, 60, 0, Math.PI * 2); f.fill();
+  f.fillStyle = '#3a4f6a'; f.fillRect(width / 2 - 110, height * 0.45 + 60, 220, height);
+
+  const renderer = await createRenderer(canvas);
+  const missing = Object.entries(renderer.sprites).filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) console.warn('Sprite belum ada:', missing);
+
+  const state = { pose: 'open', two: false, shout: false, mouse: { x: width * 0.35, y: height * 0.6 },
+                  ball: null };
+  const sync = () => {
+    for (const id of ['open', 'fist', 'two', 'shout']) {
+      const on = id === 'open' || id === 'fist' ? state.pose === id : state[id];
+      document.getElementById(id).setAttribute('aria-pressed', String(on));
+    }
+  };
+  const bind = (id, fn) => document.getElementById(id).addEventListener('click', () => { fn(); sync(); });
+  bind('open', () => { state.pose = 'open'; });
+  bind('fist', () => { state.pose = 'fist'; });
+  bind('two', () => { state.two = !state.two; });
+  bind('shout', () => { state.shout = !state.shout; });
+  bind('ball', () => { state.ball = { x: width * 0.5, y: height * 0.5, scale: 0.9, inHitZone: true, active: true }; });
+  bind('parry', () => spawnParticles(renderer, { x: state.mouse.x, y: state.mouse.y }, { vx: 1, vy: -0.3 }));
+  bind('goal', () => triggerGoalShake(renderer));
+  canvas.addEventListener('mousemove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    state.mouse = { x: ((e.clientX - r.left) / r.width) * width, y: ((e.clientY - r.top) / r.height) * height };
+  });
+
+  // Parameter ?demo=1 menyiapkan adegan lengkap untuk screenshot otomatis.
+  if (new URLSearchParams(location.search).has('demo')) {
+    state.ball = { x: width * 0.5, y: height * 0.45, scale: 0.9, inHitZone: true, active: true };
+    state.two = true;
+    state.mouse = { x: width * 0.38, y: height * 0.5 };
+    spawnParticles(renderer, { x: width * 0.5, y: height * 0.45 }, { vx: 1, vy: -0.4 });
+    triggerGoalShake(renderer);
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(now - last, 50); last = now;
+    drawFrame(renderer, fakeVideo);
+    if (state.ball) drawBall(renderer, state.ball);
+    const boost = state.shout ? SHOUT.REACH_BOOST : 1;
+    const hands = [{ x: state.mouse.x, y: state.mouse.y }];
+    if (state.two) hands.push({ x: width - state.mouse.x, y: state.mouse.y });
+    for (const h of hands) {
+      drawGlove(renderer, { x: h.x, y: h.y, angle: (h.x - width / 2) / 800, isOpen: state.pose === 'open', scale: 1.1 * boost });
+    }
+    drawParticles(renderer, dt);
+    drawHud(renderer, { score: 7, saves: 3, conceded: 1, shoutsLeft: 2, fps: 60, latencyMs: 12,
+                        recordingMs: null, whistleSide: null });
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>

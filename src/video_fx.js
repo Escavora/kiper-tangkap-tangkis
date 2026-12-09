@@ -1,63 +1,282 @@
 /**
- * Render Canvas 2D: webcam, sprite sarung dan bola, partikel,
- * HUD skor/FPS, guncangan layar, dan panel debug.
+ * Render Canvas 2D: webcam, gawang (tiang, mistar, jaring), sarung dan bola,
+ * partikel, HUD skor/FPS, guncangan layar, dan panel debug.
+ *
+ * Urutan gambar tiap frame (diatur main.js): drawFrame, drawBall, drawGlove,
+ * drawParticles, lalu HUD. Guncangan layar dihitung di drawFrame dan dipakai
+ * semua fungsi gambar di bawah, jadi HUD tetap diam.
  */
 
+import { BALL_PATH } from './game.js';
+
+const SPRITE_DIR = new URL('../assets/sprites/', import.meta.url);
+const SPRITE_FILES = {
+  ball: 'bola.png',
+  gloveOpenLeft: 'sarung-tangan-terbuka-kiri.png',
+  gloveOpenRight: 'sarung-tangan-terbuka-kanan.png',
+  gloveFistLeft: 'sarung-tangan-mengepal-kiri.png',
+  gloveFistRight: 'sarung-tangan-mengepal-kanan.png',
+};
+
+/** Diameter bola (piksel): besar saat ditendang dari kamera, mengecil menuju gawang. */
+const BALL_NEAR_PX = 150;
+const BALL_FAR_PX = 64;
+
+/** Tinggi sarung = ukuran tangan × ini (scale = ukuran tangan / 100, jadi 260 × scale). */
+const GLOVE_HEIGHT_PER_SCALE = 260;
+/** Titik telapak pada sprite sarung, dari atas (0 = ujung jari, 1 = ujung pergelangan). */
+const GLOVE_PALM_ANCHOR = 0.55;
+
+const SCREEN_SHAKE_MS = 600;
+const SCREEN_SHAKE_PX = 14;
+const NET_SHAKE_MS = 900;
+const NET_SHAKE_PX = 10;
+const NET_CELL_PX = 32;
+
+const GRASS_COLORS = ['#2e7d32', '#4caf50', '#66bb6a', '#7cb342', '#8bc34a'];
+const PARTICLE_GRAVITY = 900;
+
+/** @param {URL} url @returns {Promise<HTMLImageElement | null>} null kalau gagal dimuat */
+function loadImage(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => {
+      console.warn(`Sprite gagal dimuat: ${url}`);
+      resolve(null);
+    };
+    img.src = url.href;
+  });
+}
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
 /**
- * Menyiapkan context 2D dan memuat sprite.
+ * Menyiapkan context 2D dan memuat sprite. Sprite yang gagal dimuat diganti
+ * bentuk sederhana, jadi game tetap jalan.
  * @param {HTMLCanvasElement} canvas
  * @returns {Promise<object>} handle renderer
  */
 export async function createRenderer(canvas) {
-  // TODO
+  const entries = await Promise.all(
+    Object.entries(SPRITE_FILES).map(async ([key, file]) => [key, await loadImage(new URL(file, SPRITE_DIR))]),
+  );
+  return {
+    ctx: canvas.getContext('2d'),
+    sprites: Object.fromEntries(entries),
+    particles: [],
+    shakeMs: 0,
+    netMs: 0,
+    shakeX: 0,
+    shakeY: 0,
+    /** Waktu berjalan (ms), untuk animasi jaring dan putaran bola. */
+    clock: 0,
+  };
+}
+
+/** Tiang, mistar, dan jaring yang mengelilingi pemain; jaring bergetar saat kebobolan. */
+function drawGoal(renderer) {
+  const { ctx } = renderer;
+  const { width, height } = ctx.canvas;
+  const amp = renderer.netMs > 0 ? (NET_SHAKE_PX * renderer.netMs) / NET_SHAKE_MS : 0;
+  const wave = (a, b) => amp * Math.sin(a * 0.05 + b * 0.02 + renderer.clock * 0.04);
+  const rowStep = 24;
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let x = NET_CELL_PX; x < width; x += NET_CELL_PX) {
+    for (let y = 0; y <= height; y += rowStep) {
+      if (y === 0) ctx.moveTo(x + wave(y, x), y);
+      else ctx.lineTo(x + wave(y, x), y);
+    }
+  }
+  for (let y = NET_CELL_PX; y < height; y += NET_CELL_PX) {
+    for (let x = 0; x <= width; x += rowStep) {
+      if (x === 0) ctx.moveTo(x, y + wave(x, y));
+      else ctx.lineTo(x, y + wave(x, y));
+    }
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = '#f5f5f5';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+  ctx.shadowBlur = 6;
+  const post = 12;
+  const inset = 6;
+  ctx.fillRect(inset, inset, post, height - inset);
+  ctx.fillRect(width - inset - post, inset, post, height - inset);
+  ctx.fillRect(inset, inset, width - inset * 2, post);
+  ctx.restore();
 }
 
 /**
- * Menggambar frame webcam sebagai latar.
+ * Menggambar frame webcam (dicerminkan, karena posisi tangan juga dicerminkan)
+ * dan gawang di atasnya, serta menentukan guncangan layar frame ini.
  * @param {object} renderer
  * @param {HTMLVideoElement} videoEl
  */
 export function drawFrame(renderer, videoEl) {
-  // TODO
+  const { ctx } = renderer;
+  const { width, height } = ctx.canvas;
+  const strength = renderer.shakeMs > 0 ? renderer.shakeMs / SCREEN_SHAKE_MS : 0;
+  renderer.shakeX = (Math.random() * 2 - 1) * SCREEN_SHAKE_PX * strength;
+  renderer.shakeY = (Math.random() * 2 - 1) * SCREEN_SHAKE_PX * 0.6 * strength;
+
+  ctx.save();
+  ctx.fillStyle = '#0f1a14';
+  ctx.fillRect(0, 0, width, height);
+  ctx.translate(renderer.shakeX, renderer.shakeY);
+
+  ctx.save();
+  ctx.translate(width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(videoEl, 0, 0, width, height);
+  ctx.restore();
+
+  drawGoal(renderer);
+  ctx.restore();
 }
 
 /**
- * Sprite sarung di telapak: ganti buka/tutup dan ikut arah tangan.
+ * Sprite sarung di telapak: ganti buka/tutup dan ikut arah tangan. Tangan di sisi
+ * kiri layar memakai sarung kiri (tampilan sudah dicerminkan), sisi kanan sarung kanan.
  * @param {object} renderer
  * @param {{x: number, y: number, angle: number, isOpen: boolean, scale: number}} glove
  */
 export function drawGlove(renderer, glove) {
-  // TODO
+  const { ctx, sprites } = renderer;
+  const isLeft = glove.x < ctx.canvas.width / 2;
+  const key = `glove${glove.isOpen ? 'Open' : 'Fist'}${isLeft ? 'Left' : 'Right'}`;
+  const sprite = sprites[key];
+  const height = GLOVE_HEIGHT_PER_SCALE * glove.scale;
+
+  ctx.save();
+  ctx.translate(renderer.shakeX + glove.x, renderer.shakeY + glove.y);
+  ctx.rotate(glove.angle);
+  if (sprite) {
+    const width = height * (sprite.width / sprite.height);
+    ctx.drawImage(sprite, -width / 2, -height * GLOVE_PALM_ANCHOR, width, height);
+  } else {
+    // Pengganti kalau sprite tidak ada: penuh = terbuka, cincin = kepal.
+    ctx.fillStyle = ctx.strokeStyle = '#ffeb3b';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(0, 0, height * 0.2, 0, Math.PI * 2);
+    if (glove.isOpen) ctx.fill();
+    else ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /**
- * Bola pseudo-3D yang membesar saat mendekat, dengan cincin target
- * di hit zone (skala 0.8–1.0).
+ * Bola pseudo-3D. `ball.scale` adalah kedekatan ke bidang gawang (0.2 awal, 1 sampai),
+ * jadi bola digambar makin kecil seiring scale naik. Cincin target muncul di hit zone.
  * @param {object} renderer
  * @param {{x: number, y: number, scale: number, inHitZone: boolean}} ball
  */
 export function drawBall(renderer, ball) {
-  // TODO
+  const { ctx, sprites } = renderer;
+  const progress = clamp01((ball.scale - BALL_PATH.startScale) / (1 - BALL_PATH.startScale));
+  const diameter = BALL_NEAR_PX + (BALL_FAR_PX - BALL_NEAR_PX) * progress;
+
+  ctx.save();
+  ctx.translate(renderer.shakeX + ball.x, renderer.shakeY + ball.y);
+
+  if (ball.inHitZone) {
+    const radius = diameter * 0.75 + Math.sin(renderer.clock * 0.02) * 4;
+    ctx.strokeStyle = '#ff5252';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.moveTo(-radius - 10, 0);
+    ctx.lineTo(-radius + 12, 0);
+    ctx.moveTo(radius - 12, 0);
+    ctx.lineTo(radius + 10, 0);
+    ctx.moveTo(0, -radius - 10);
+    ctx.lineTo(0, -radius + 12);
+    ctx.moveTo(0, radius - 12);
+    ctx.lineTo(0, radius + 10);
+    ctx.stroke();
+  }
+
+  ctx.rotate(renderer.clock * 0.006);
+  if (sprites.ball) {
+    const height = diameter * (sprites.ball.height / sprites.ball.width);
+    ctx.drawImage(sprites.ball, -diameter / 2, -height / 2, diameter, height);
+  } else {
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(0, 0, diameter / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /**
- * Memunculkan partikel rumput di suatu posisi (saat tangkis).
+ * Memunculkan partikel rumput di suatu posisi (saat tangkis), menyebar searah `direction`.
  * @param {object} renderer
  * @param {{x: number, y: number}} origin
  * @param {{vx: number, vy: number}} direction
  */
 export function spawnParticles(renderer, origin, direction) {
-  // TODO
+  const base = Math.atan2(direction.vy, direction.vx);
+  for (let i = 0; i < 28; i++) {
+    const angle = base + (Math.random() - 0.5) * 1.6;
+    const speed = 150 + Math.random() * 350;
+    renderer.particles.push({
+      x: origin.x,
+      y: origin.y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 80,
+      age: 0,
+      life: 500 + Math.random() * 400,
+      size: 4 + Math.random() * 5,
+      rotation: Math.random() * Math.PI,
+      spin: (Math.random() - 0.5) * 12,
+      color: GRASS_COLORS[Math.floor(Math.random() * GRASS_COLORS.length)],
+    });
+  }
 }
 
-/** Memperbarui dan menggambar partikel aktif. */
+/**
+ * Memperbarui dan menggambar partikel aktif. Dipanggil sekali per frame, jadi
+ * di sini juga waktu animasi dan sisa guncangan dikurangi.
+ * @param {object} renderer
+ * @param {number} dt - waktu berlalu (ms)
+ */
 export function drawParticles(renderer, dt) {
-  // TODO
+  const { ctx } = renderer;
+  renderer.clock += dt;
+  renderer.shakeMs = Math.max(0, renderer.shakeMs - dt);
+  renderer.netMs = Math.max(0, renderer.netMs - dt);
+
+  const seconds = dt / 1000;
+  renderer.particles = renderer.particles.filter((p) => (p.age += dt) < p.life);
+
+  ctx.save();
+  ctx.translate(renderer.shakeX, renderer.shakeY);
+  for (const p of renderer.particles) {
+    p.vy += PARTICLE_GRAVITY * seconds;
+    p.x += p.vx * seconds;
+    p.y += p.vy * seconds;
+    p.rotation += p.spin * seconds;
+    ctx.globalAlpha = 1 - p.age / p.life;
+    ctx.fillStyle = p.color;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rotation);
+    ctx.fillRect(-p.size / 2, -p.size / 5, p.size, p.size / 2.5);
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 /** Guncangan jaring + layar saat kebobolan. */
 export function triggerGoalShake(renderer) {
-  // TODO
+  renderer.shakeMs = SCREEN_SHAKE_MS;
+  renderer.netMs = NET_SHAKE_MS;
 }
 
 const HUD_BG = 'rgba(15, 26, 20, 0.85)';
