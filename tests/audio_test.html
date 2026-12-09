@@ -145,7 +145,7 @@ import * as Rec from '../src/recorder.js';
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => n.toFixed(3);
 let engine = null;
-let threshold = Audio.SHOUT_THRESHOLD ?? 0.15;
+let threshold = Audio.SHOUT_THRESHOLD ?? 0.1;
 let shoutCount = 0;
 let measuring = null;
 const results = [];

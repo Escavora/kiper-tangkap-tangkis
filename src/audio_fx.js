@@ -4,7 +4,7 @@
  */
 
 /** Batas RMS yang dianggap teriakan (diukur di tests/audio_test.html). */
-export const SHOUT_THRESHOLD = 0.15;
+export const SHOUT_THRESHOLD = 0.1;
 
 /** Jeda minimal antar dua teriakan, dalam ms. */
 export const SHOUT_COOLDOWN_MS = 1000;
@@ -231,11 +231,14 @@ export function playWhistle(engine, pan) {
 
 /**
  * Bunyi tangkap: noise low-pass + nada sine turun, hasilnya "dug" berat.
+ * Ditambah "tok" pendek di nada menengah, karena speaker laptop hampir tidak
+ * membunyikan frekuensi di bawah ~200 Hz; bass-nya tetap untuk headphone.
  * @param {object} engine
  */
 export function playCatchSound(engine) {
-  playNoiseHit(engine, { type: 'lowpass', frequency: 400, q: 1, duration: 0.15, peak: 0.9 });
-  playThump(engine, { from: 140, to: 50, duration: 0.18, peak: 0.8 });
+  playNoiseHit(engine, { type: 'bandpass', frequency: 1200, q: 1.2, duration: 0.04, peak: 0.7 });
+  playNoiseHit(engine, { type: 'lowpass', frequency: 600, q: 1, duration: 0.15, peak: 0.9 });
+  playThump(engine, { from: 240, to: 70, duration: 0.18, peak: 0.8 });
 }
 
 /**

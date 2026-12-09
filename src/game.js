@@ -18,7 +18,7 @@ export const SHOUT = {
   MAX_PER_ROUND: 3,
   DURATION_MS: 2000,
   /** Volume mic (RMS) yang dihitung teriakan; sama dengan SHOUT_THRESHOLD di audio_fx.js. */
-  RMS_THRESHOLD: 0.15,
+  RMS_THRESHOLD: 0.1,
   /** Jeda setelah power-up habis sebelum teriakan berikutnya dihitung. */
   COOLDOWN_MS: 1000,
   /** Selama power-up aktif, sarung dan jangkauan tangan membesar sekian kali. */
