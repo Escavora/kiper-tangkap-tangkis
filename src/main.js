@@ -22,11 +22,21 @@ import {
   drawBall,
   drawGlove,
   drawParticles,
+  spawnParticles,
   drawHud,
   drawDebugPanel,
   triggerGoalShake,
 } from './video_fx.js';
-import { createGame, update, calibrate, getOpenThreshold, isHandOpen, EVENTS, SHOUT } from './game.js';
+import {
+  createGame,
+  update,
+  calibrate,
+  getOpenThreshold,
+  isHandOpen,
+  getGloveBoost,
+  EVENTS,
+  SHOUT,
+} from './game.js';
 
 const videoEl = document.getElementById('webcam');
 const canvas = document.getElementById('game-canvas');
@@ -230,8 +240,10 @@ function handleEvents(events, now) {
       playWhistle(audio, payload.pan);
       whistleCue = { side: payload.side, until: now + WHISTLE_CUE_MS };
     } else if (type === EVENTS.CATCH) playCatchSound(audio);
-    else if (type === EVENTS.PARRY) playParrySound(audio);
-    else if (type === EVENTS.SHOUT) enableEcho(audio, SHOUT.DURATION_MS);
+    else if (type === EVENTS.PARRY) {
+      playParrySound(audio);
+      if (renderer) spawnParticles(renderer, payload, payload);
+    } else if (type === EVENTS.SHOUT) enableEcho(audio, SHOUT.DURATION_MS);
     else if (type === EVENTS.GOAL) {
       playGoalSound(audio);
       if (renderer) triggerGoalShake(renderer);
@@ -252,7 +264,8 @@ function drawScene(dt) {
       y: hand.center.y,
       angle: hand.angle,
       isOpen: isHandOpen(game, hand.openness),
-      scale: hand.size / GLOVE_REFERENCE_SIZE,
+      // Sarung membesar selama power-up teriak.
+      scale: (hand.size / GLOVE_REFERENCE_SIZE) * getGloveBoost(game),
     });
   }
   drawParticles(renderer, dt);
