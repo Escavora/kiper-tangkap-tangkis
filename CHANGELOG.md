@@ -27,6 +27,16 @@ How to update:
 
 ### Added
 
+- `2026-12-10 00:45 WIB` — How-to-play screen before the game starts (catch, parry, shout,
+  whistle, how to win), also shown while the model loads and after Selesai
+  (8c3e1e9, @ElfaNovianaa)
+- `2026-12-10 00:45 WIB` — Rounds: reach 20 points to win, concede 3 goals to lose. The
+  scoreboard shows the targets, the result screen celebrates a win (fireworks, confetti) or
+  dramatizes a loss, and players pick Main lagi or Selesai by holding a glove on the button,
+  clicking, or pressing Enter/Esc; Selesai stops the camera, mic, and any recording
+  (dcc0b1b, @ElfaNovianaa)
+- `2026-12-10 00:44 WIB` — Win and lose jingles at the end of a round, "8-Bit Level Complete"
+  by Qvantor and "8-bit Game Over Sound/Tune" by EVRetro, both CC0 (e036f62, @ElfaNovianaa)
 - `2026-12-09 23:54 WIB` — The whole game uses the title font: buttons, hints, HUD labels, the
   debug panel and the calibration message, which now shares the HUD panel style (3af13c3,
   @Escavora)
@@ -131,6 +141,11 @@ How to update:
   (516be82, @Escavora)
 - `2026-12-04 08:51 WIB` — Kicks now vary in speed and can rise or drop instead of always
   dipping at one pace (92f04e8, @Escavora)
+
+### Removed
+
+- `2026-12-10 00:45 WIB` — Whistle direction arrows and text on screen; the kick side is now
+  heard only from the stereo whistle (dd66168, @ElfaNovianaa)
 
 ### Fixed
 
