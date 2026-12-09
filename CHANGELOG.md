@@ -27,6 +27,10 @@ How to update:
 
 ### Added
 
+- `2026-12-09 23:30 WIB` — Saves show "DITANGKAP! +3" or "DITEPIS! +1" on screen, and catches
+  and parries are animated: a caught ball snaps into one glove or between both gloves and
+  follows the hands, a parried ball spins away with a trail, and the saving gloves pulse with
+  a shockwave (db1e902, @Escavora)
 - `2026-12-09 22:02 WIB` — New palm-view glove sprites (left and right, open and fist) that
   are fitted to the hand, so the fingertips line up and the cuff covers the wrist
   (6cb9581, 480de83, @RomualdusHaryPrabowo)
