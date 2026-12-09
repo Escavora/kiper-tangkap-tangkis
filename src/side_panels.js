@@ -1,14 +1,12 @@
 /**
- * Ruang kosong di kiri-kanan canvas (layar lebih lebar dari 16:9): latar ambient dari
- * video, panel pengingat gerakan (kiri), dan jalannya pertandingan (kanan).
+ * Ruang kosong di kiri-kanan canvas (layar lebih lebar dari 16:9): panel pengingat
+ * gerakan (kiri) dan jalannya pertandingan (kanan).
  * Semuanya di luar canvas, jadi tidak ikut terekam.
  */
 
 const ASPECT = 16 / 9;
 /** Panel samping baru tampil kalau ruang di tiap sisi minimal selebar ini (px). */
 const MIN_SIDE_PX = 180;
-/** Latar ambient disalin dari canvas tiap sekian frame; diblur CSS, jadi tidak perlu sering. */
-const AMBIENT_EVERY = 3;
 const FLASH_MS = 700;
 const LOG_MAX = 12;
 const BEST_KEY = 'kiper-tangkap-tangkis:rekor';
@@ -16,14 +14,13 @@ const BEST_KEY = 'kiper-tangkap-tangkis:rekor';
 const LOG_LABEL = { catch: 'Tangkap', parry: 'Tepis', goal: 'Gol' };
 
 /**
- * @param {{stage: HTMLElement, canvas: HTMLCanvasElement, ambient: HTMLCanvasElement}} els
+ * @param {{stage: HTMLElement}} els
  */
-export function createSidePanels({ stage, canvas, ambient }) {
-  const actx = ambient.getContext('2d');
+export function createSidePanels({ stage }) {
   const best = stage.querySelector('#stat-best');
   const streak = stage.querySelector('#stat-streak');
   const log = stage.querySelector('#kick-log');
-  const state = { frame: 0, kicks: 0, streak: 0, best: readBest(), score: 0 };
+  const state = { kicks: 0, streak: 0, best: readBest(), score: 0 };
   best.textContent = state.best;
 
   // Lebar ruang samping = sisa lebar stage setelah canvas 16:9 (object-fit: contain).
@@ -59,12 +56,6 @@ export function createSidePanels({ stage, canvas, ambient }) {
   }
 
   return {
-    /** Salin frame canvas ke latar ambient (dipanggil tiap frame game). */
-    drawAmbient() {
-      if (state.frame++ % AMBIENT_EVERY) return;
-      actx.drawImage(canvas, 0, 0, ambient.width, ambient.height);
-    },
-
     /**
      * Event game yang relevan untuk panel.
      * @param {string} type - 'catch' | 'parry' | 'goal' | 'shout'

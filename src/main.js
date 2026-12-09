@@ -59,8 +59,6 @@ const downloadLink = document.getElementById('download-link');
 const howTo = document.getElementById('how-to');
 const sides = createSidePanels({
   stage: document.querySelector('.stage'),
-  canvas,
-  ambient: document.getElementById('ambient'),
 });
 
 /** Urutan pose kalibrasi. */
@@ -236,7 +234,6 @@ function loop(now) {
   else drawPreview();
   drawOverlay(frameStart);
   drawNotice(frameStart);
-  sides.drawAmbient();
 
   // Hanya frame yang menjalankan deteksi, supaya angkanya tidak bolak-balik.
   if (isNewVideoFrame) stats.latencyMs = performance.now() - frameStart;

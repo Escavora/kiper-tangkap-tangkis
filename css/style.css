@@ -156,23 +156,6 @@ body {
   display: none;
 }
 
-/* Latar ambient: salinan kecil canvas yang diblur dan digelapkan, mengisi ruang di luar 16:9. */
-.ambient {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(32px) brightness(0.55);
-  transform: scale(1.2);
-  /* Hanya terang-gelap video yang diambil; warnanya tetap hijau latar stage, jadi dinding
-     kamera yang putih atau berwarna tidak membuat bingkai keluar dari tema. */
-  mix-blend-mode: luminosity;
-  opacity: 0.6;
-  pointer-events: none;
-}
-
 /* Panel samping: hanya saat ruang kiri-kanan cukup (data-sides dan --side diisi side_panels.js). */
 .side {
   display: none;
