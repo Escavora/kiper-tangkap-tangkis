@@ -147,6 +147,8 @@ How to update:
 
 ### Removed
 
+- `2026-12-10 01:09 WIB` — Blurred camera backdrop beside the game view, which lowered the
+  frame rate; the side panels stay (09656fe, @Escavora)
 - `2026-12-10 00:45 WIB` — Whistle direction arrows and text on screen; the kick side is now
   heard only from the stereo whistle (dd66168, @ElfaNovianaa)
 
