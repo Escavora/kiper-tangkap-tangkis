@@ -7,7 +7,18 @@
  * semua fungsi gambar di bawah, jadi HUD tetap diam.
  */
 
+import { FilesetResolver, ImageSegmenter } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs';
 import { BALL_PATH } from './game.js';
+
+const VISION_VERSION_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
+const SEGMENTER_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+
+/** Kalau pemotongan orang rata-rata lebih lambat dari ini (ms), dimatikan supaya FPS aman. */
+const PERSON_MAX_AVG_MS = 28;
+const PERSON_WARMUP_FRAMES = 20;
+/** Sumber yang bukan <video> (mis. canvas di halaman tes) dipotong paling sering sekali per ini. */
+const PERSON_NON_VIDEO_INTERVAL_MS = 1000;
 
 const SPRITE_DIR = new URL('../assets/sprites/', import.meta.url);
 const SPRITE_FILES = {
@@ -64,6 +75,7 @@ export async function createRenderer(canvas) {
   return {
     ctx: canvas.getContext('2d'),
     sprites: Object.fromEntries(entries),
+    person: await createPersonCutout(canvas.width, canvas.height),
     particles: [],
     shakeMs: 0,
     netMs: 0,
@@ -72,6 +84,119 @@ export async function createRenderer(canvas) {
     /** Waktu berjalan (ms), untuk animasi jaring dan putaran bola. */
     clock: 0,
   };
+}
+
+/**
+ * Menyiapkan pemotong orang (Selfie Segmenter) supaya pemain digambar di depan gawang.
+ * Kalau modelnya gagal dimuat, mengembalikan null dan gawang digambar di atas webcam saja.
+ * @returns {Promise<object | null>}
+ */
+async function createPersonCutout(width, height) {
+  try {
+    const vision = await FilesetResolver.forVisionTasks(`${VISION_VERSION_URL}/wasm`);
+    const options = (delegate) => ({
+      baseOptions: { modelAssetPath: SEGMENTER_MODEL_URL, delegate },
+      runningMode: 'VIDEO',
+      outputConfidenceMasks: true,
+      outputCategoryMask: false,
+    });
+    let segmenter;
+    try {
+      segmenter = await ImageSegmenter.createFromOptions(vision, options('GPU'));
+    } catch {
+      segmenter = await ImageSegmenter.createFromOptions(vision, options('CPU'));
+    }
+
+    const layer = document.createElement('canvas');
+    layer.width = width;
+    layer.height = height;
+    const maskCanvas = document.createElement('canvas');
+    return {
+      segmenter,
+      layer,
+      layerCtx: layer.getContext('2d'),
+      maskCanvas,
+      maskCtx: maskCanvas.getContext('2d'),
+      maskImage: null,
+      lastTime: null,
+      ready: false,
+      frames: 0,
+      avgMs: 0,
+      /** Timestamp terakhir yang dikirim ke model (harus selalu naik) dan hitung gagal beruntun. */
+      lastStamp: 0,
+      failures: 0,
+    };
+  } catch (err) {
+    console.warn('Pemotong orang tidak tersedia, gawang digambar di atas webcam:', err);
+    return null;
+  }
+}
+
+/** Menyalin confidence mask (1 = orang) ke alpha pada maskImage. */
+function copyMask(person, mask) {
+  const { width, height } = mask;
+  if (!person.maskImage || person.maskImage.width !== width || person.maskImage.height !== height) {
+    person.maskCanvas.width = width;
+    person.maskCanvas.height = height;
+    person.maskImage = person.maskCtx.createImageData(width, height);
+  }
+  const confidence = mask.getAsFloat32Array();
+  const pixels = person.maskImage.data;
+  for (let i = 0; i < confidence.length; i++) {
+    const c = confidence[i];
+    // Di bawah 0.25 dianggap latar, di atas 0.75 dianggap orang; di antaranya halus.
+    pixels[i * 4 + 3] = c <= 0.25 ? 0 : c >= 0.75 ? 255 : ((c - 0.25) / 0.5) * 255;
+  }
+  person.maskCtx.putImageData(person.maskImage, 0, 0);
+}
+
+/**
+ * Untuk tiap frame kamera baru: potong orang dari webcam jadi lapisan tersendiri
+ * (tercermin, sama seperti webcam), yang digambar di depan gawang.
+ */
+function updatePerson(renderer, videoEl) {
+  const person = renderer.person;
+  if (!person) return;
+  const isVideo = 'currentTime' in videoEl;
+  if (isVideo && (videoEl.readyState < 2 || videoEl.currentTime === person.lastTime)) return;
+  if (!isVideo && performance.now() - person.lastStamp < PERSON_NON_VIDEO_INTERVAL_MS && person.ready) return;
+  person.lastTime = isVideo ? videoEl.currentTime : null;
+
+  const { width, height } = renderer.ctx.canvas;
+  const startedAt = performance.now();
+  // Model menolak timestamp yang tidak naik, jadi dipaksa naik minimal 1 ms.
+  person.lastStamp = Math.max(startedAt, person.lastStamp + 1);
+  try {
+    person.segmenter.segmentForVideo(videoEl, person.lastStamp, (result) => {
+      copyMask(person, result.confidenceMasks[0]);
+    });
+    const { layerCtx } = person;
+    layerCtx.clearRect(0, 0, width, height);
+    layerCtx.save();
+    layerCtx.translate(width, 0);
+    layerCtx.scale(-1, 1);
+    layerCtx.drawImage(videoEl, 0, 0, width, height);
+    layerCtx.globalCompositeOperation = 'destination-in';
+    layerCtx.drawImage(person.maskCanvas, 0, 0, width, height);
+    layerCtx.restore();
+    person.ready = true;
+    person.failures = 0;
+  } catch (err) {
+    // Gagal sesekali (mis. frame rusak) diabaikan; gagal terus-menerus mematikan fitur.
+    person.failures += 1;
+    if (person.failures >= 5) {
+      console.warn('Pemotongan orang gagal terus, dimatikan:', err);
+      renderer.person = null;
+    }
+    return;
+  }
+
+  person.frames += 1;
+  person.avgMs = person.avgMs ? person.avgMs * 0.9 + (performance.now() - startedAt) * 0.1 : performance.now() - startedAt;
+  if (person.frames >= PERSON_WARMUP_FRAMES && person.avgMs > PERSON_MAX_AVG_MS) {
+    console.warn(`Pemotongan orang terlalu lambat (${person.avgMs.toFixed(0)} ms), dimatikan.`);
+    renderer.person = null;
+  }
 }
 
 /** Bingkai gawang: jarak dari tepi layar (pecahan lebar/tinggi) dan sudut atas membulat. */
@@ -144,8 +269,8 @@ function drawGoal(renderer) {
 }
 
 /**
- * Menggambar frame webcam (dicerminkan, karena posisi tangan juga dicerminkan)
- * dan gawang di atasnya, serta menentukan guncangan layar frame ini.
+ * Menggambar frame webcam (dicerminkan, karena posisi tangan juga dicerminkan),
+ * gawang di atasnya, lalu pemain di depan gawang, serta menentukan guncangan layar frame ini.
  * @param {object} renderer
  * @param {HTMLVideoElement} videoEl
  */
@@ -168,6 +293,10 @@ export function drawFrame(renderer, videoEl) {
   ctx.restore();
 
   drawGoal(renderer);
+
+  // Pemain digambar lagi di atas gawang, jadi gawang terlihat di belakang pemain.
+  updatePerson(renderer, videoEl);
+  if (renderer.person?.ready) ctx.drawImage(renderer.person.layer, 0, 0, width, height);
   ctx.restore();
 }
 

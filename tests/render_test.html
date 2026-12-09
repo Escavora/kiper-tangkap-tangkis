@@ -47,7 +47,20 @@
   f.fillStyle = '#c9a27e'; f.beginPath(); f.arc(width / 2, height * 0.45, 60, 0, Math.PI * 2); f.fill();
   f.fillStyle = '#3a4f6a'; f.fillRect(width / 2 - 110, height * 0.45 + 60, 220, height);
 
+  // Opsional: ?photo=nama-file.jpg (satu folder dengan halaman ini) memakai foto orang
+  // sebagai pengganti webcam, untuk mengecek pemotongan orang di depan gawang.
+  const photoName = new URLSearchParams(location.search).get('photo');
+  if (photoName) {
+    const photo = new Image();
+    photo.src = photoName;
+    await new Promise((resolve, reject) => { photo.onload = resolve; photo.onerror = reject; });
+    // Isi layar (cover). Ini frame mentah webcam; drawFrame yang mencerminkannya.
+    const scale = Math.max(width / photo.width, height / photo.height);
+    f.drawImage(photo, (width - photo.width * scale) / 2, (height - photo.height * scale) * 0.1, photo.width * scale, photo.height * scale);
+  }
+
   const renderer = await createRenderer(canvas);
+  console.info('pemotong orang:', renderer.person ? 'aktif' : 'tidak aktif');
   const missing = Object.entries(renderer.sprites).filter(([, v]) => !v).map(([k]) => k);
   if (missing.length) console.warn('Sprite belum ada:', missing);
 
