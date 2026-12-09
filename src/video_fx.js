@@ -40,10 +40,23 @@ const SPRITE_FILES = {
 const BALL_NEAR_PX = 150;
 const BALL_FAR_PX = 64;
 
-/** Tinggi sarung = ukuran tangan × ini (scale = ukuran tangan / 100, jadi 260 × scale). */
-const GLOVE_HEIGHT_PER_SCALE = 260;
-/** Titik telapak pada sprite sarung, dari atas (0 = ujung jari, 1 = ujung pergelangan). */
-const GLOVE_PALM_ANCHOR = 0.55;
+/**
+ * Cara sprite sarung dipasang ke tangan. `scale` dari main.js = ukuran tangan / 100, dengan
+ * ukuran tangan = jarak pergelangan ke pangkal jari tengah.
+ *  - heightInSize: tinggi sprite dibanding ukuran tangan (ujung jari sampai ujung manset).
+ *  - palmAnchor: letak pusat telapak pada sprite, dari atas (0) ke bawah (1).
+ *  - palmAnchorX: letak pusat telapak dari sisi kiri sprite KIRI (ibu jari di kanan, jadi
+ *    telapak agak ke kiri); sprite kanan memakai 1 - nilai ini.
+ * Kepalan lebih pendek karena jarinya tertekuk. Nilai disetel dari foto tangan sungguhan:
+ * ujung jari tengah ±1.04 ukuran tangan di depan pusat telapak, pergelangan ±0.69 di belakang.
+ */
+const GLOVE_FIT = {
+  open: { heightInSize: 2.18, palmAnchor: 0.48, palmAnchorX: 0.45 },
+  fist: { heightInSize: 1.77, palmAnchor: 0.36, palmAnchorX: 0.47 },
+};
+/** Sarung dibuat sedikit lebih besar dari tangan, seperti sarung sungguhan. */
+const GLOVE_PADDING = 1.1;
+const HAND_SIZE_PER_SCALE = 100;
 
 const SCREEN_SHAKE_MS = 600;
 const SCREEN_SHAKE_PX = 14;
@@ -336,14 +349,16 @@ export function drawGlove(renderer, glove) {
   const isLeft = glove.x < ctx.canvas.width / 2;
   const key = `glove${glove.isOpen ? 'Open' : 'Fist'}${isLeft ? 'Left' : 'Right'}`;
   const sprite = sprites[key];
-  const height = GLOVE_HEIGHT_PER_SCALE * glove.scale;
+  const fit = GLOVE_FIT[glove.isOpen ? 'open' : 'fist'];
+  const height = fit.heightInSize * HAND_SIZE_PER_SCALE * glove.scale * GLOVE_PADDING;
 
   ctx.save();
   ctx.translate(renderer.shakeX + glove.x, renderer.shakeY + glove.y);
   ctx.rotate(glove.angle);
   if (sprite) {
     const width = height * (sprite.width / sprite.height);
-    ctx.drawImage(sprite, -width / 2, -height * GLOVE_PALM_ANCHOR, width, height);
+    const anchorX = isLeft ? fit.palmAnchorX : 1 - fit.palmAnchorX;
+    ctx.drawImage(sprite, -width * anchorX, -height * fit.palmAnchor, width, height);
   } else {
     // Pengganti kalau sprite tidak ada: penuh = terbuka, cincin = kepal.
     ctx.fillStyle = ctx.strokeStyle = '#ffeb3b';
