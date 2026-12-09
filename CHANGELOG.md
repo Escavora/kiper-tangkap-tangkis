@@ -115,4 +115,10 @@ How to update:
 - `2026-12-04 08:51 WIB` — Kicks now vary in speed and can rise or drop instead of always
   dipping at one pace (92f04e8, @Escavora)
 
+### Fixed
+
+- `2026-12-09 21:35 WIB` — The player stays in front of the goal: the speed check no longer
+  switches it off after the first second, and a slow cutout now runs every few frames
+  instead (dfb347f, @RomualdusHaryPrabowo)
+
 [Unreleased]: https://github.com/Escavora/kiper-tangkap-tangkis/commits/main
