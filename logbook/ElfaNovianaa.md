@@ -42,6 +42,23 @@ Bagian: **B, Audio & Rekaman**
   - Mengetes B2, B3, B5 di localhost dan di link Vercel: tanpa error, peluit
     terdengar dari sisi yang benar, sorak gol termuat dan berbunyi
   - Menulis changelog B2, B3, B5 (9927fdc)
+  - B6: rekam game beserta suara jadi `.webm` lewat tombol Rekam/Berhenti dan link
+    unduh. Video kanvas (30 fps) dan campuran suara setelah compressor masuk ke satu
+    MediaRecorder, mencoba VP9, lalu VP8 (Firefox) (7db5b84, 1321211, b6f24d2)
+  - Memperbaiki bunyi "dug" yang hampir tidak terdengar di speaker laptop: ditambah
+    ketukan pendek di nada menengah (±1,2 kHz) dan nada dentumnya dinaikkan (87ef879)
+  - Menurunkan batas teriakan dari 0.15 ke 0.10 supaya sarung lebih mudah membesar
+    (87ef879, b0cb1c0)
+  - Mencari bunyi menang dan kalah berlisensi CC0 di Freesound: "8-Bit Level
+    Complete" oleh Qvantor (diputar 2× supaya sepanjang bunyi kalah) dan "8-bit Game
+    Over Sound/Tune" oleh EVRetro (e036f62)
+  - Aturan ronde: menang di 20 poin, kalah saat kebobolan 3 kali, layar hasil
+    MENANG/KALAH dengan efek, lalu pilih Main lagi atau Selesai dengan menahan sarung
+    di tombol, klik, atau Enter/Esc (dcc0b1b)
+  - Menghapus panah dan tulisan arah peluit di layar, supaya arah tendangan ditebak
+    dari bunyi peluit kiri/kanan (dd66168)
+  - Layar cara main sebelum game dimulai (8c3e1e9)
+  - Menulis changelog untuk semua perubahan di atas (217fe2c)
 - Kendala:
   - Sorak gol (5 detik) masih berbunyi saat bola berikutnya datang, jadi terasa
     mepet. Sorakan dipotong jadi maksimal 3 detik dan diredam saat peluit
@@ -51,6 +68,13 @@ Bagian: **B, Audio & Rekaman**
   - File asli berformat WAV, padahal `.wav` di repo masuk Git LFS, jadi diubah
     ke MP3 (±150 KB)
   - Di game asli, gema dan bunyi tangkap/tangkis belum bisa dites karena masih
-    menunggu C3 dan C4 dari anggota C
-- Rencana: B6 rekam game + suara jadi `.webm` dengan tombol Rekam (M3), dan
-  memberi tahu anggota C bahwa `detectShout()` siap dipakai untuk C4
+    menunggu C3 dan C4 dari anggota C (sudah selesai 9 Des)
+  - Bunyi "dug" awalnya hampir semuanya nada rendah (di bawah 400 Hz) yang tidak
+    terdengar di speaker laptop, baru terdengar jelas di headphone
+  - Rekaman `.webm` dari Chrome tidak menyimpan durasi, jadi videonya tidak bisa
+    digeser (seek), dan ±1 detik suara pertama hilang kalau Rekam ditekan tepat
+    setelah game dimulai
+  - Perubahan di `main.js` dan `video_fx.js` sempat bentrok dengan papan skor baru
+    dari anggota A, lalu diselesaikan dengan mengikuti versi anggota A
+- Rencana: B7 tes audio di Chrome dan Firefox bersama 1 teman (#16), lalu video demo
+  dan bab Audio di laporan (paling lambat 17 Des)
