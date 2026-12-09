@@ -27,6 +27,9 @@ How to update:
 
 ### Added
 
+- `2026-12-09 22:02 WIB` — New palm-view glove sprites (left and right, open and fist) that
+  are fitted to the hand, so the fingertips line up and the cuff covers the wrist
+  (6cb9581, 480de83, @RomualdusHaryPrabowo)
 - `2026-12-09 21:32 WIB` — The player is cut out of the webcam and drawn in front of the
   goal, so the posts and net appear behind the keeper; it switches itself off if it is too
   slow or the model does not load (c9025e0, @RomualdusHaryPrabowo)
