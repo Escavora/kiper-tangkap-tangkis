@@ -65,6 +65,7 @@ Bagian: **A, Vision & Integrasi**
   - Kanvas sempat tidak membesar karena lebar pembungkusnya mengikuti lebar kanvas
   - HUD sempat tidak muncul karena browser masih memakai file lama dari cache
   - Skor dan jumlah selamat masih 0 karena deteksi tangkap/tangkis (C3) belum jadi
+    (sudah teratasi setelah C3 selesai, skor dan selamat kini terhitung)
 - Rencana: tes A5 dan A6 di link Vercel bersama 1 teman, lalu lanjut diagram alur
   dan laporan bab Vision (#9)
 
