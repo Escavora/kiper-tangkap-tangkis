@@ -17,7 +17,27 @@ export const HIT_ZONE = { min: 0.8, max: 1.0 };
 export const SHOUT = {
   MAX_PER_ROUND: 3,
   DURATION_MS: 2000,
+  /** Volume mic (RMS) yang dihitung teriakan; sama dengan SHOUT_THRESHOLD di audio_fx.js. */
+  RMS_THRESHOLD: 0.15,
+  /** Jeda setelah power-up habis sebelum teriakan berikutnya dihitung. */
+  COOLDOWN_MS: 1000,
+  /** Selama power-up aktif, sarung dan jangkauan tangan membesar sekian kali. */
+  REACH_BOOST: 1.8,
 };
+
+/** Jangkauan tangan = ukuran tangan × HAND_REACH + BALL_RADIUS_PX (piksel canvas). */
+export const HAND_REACH = 1.6;
+export const BALL_RADIUS_PX = 24;
+
+/**
+ * Kecepatan tangan (satuan ukuran tangan per frame kamera) yang dihitung ayunan.
+ * Belum diukur di banyak orang; lihat angka "Cepat" di panel Debug lalu sesuaikan.
+ */
+export const PARRY_MIN_SPEED = 0.25;
+
+/** Setelah ditepis, bola melayang menjauh selama DEFLECT_MS dengan kecepatan ini (piksel/detik). */
+export const DEFLECT_MS = 500;
+export const DEFLECT_SPEED = 700;
 
 /** Peluit bunyi sekian ms sebelum tendangan. */
 export const WHISTLE_LEAD_MS = 500;
@@ -62,7 +82,8 @@ export function createGame() {
     saves: 0,
     conceded: 0,
     shoutsLeft: SHOUT.MAX_PER_ROUND,
-    /** 'idle' (belum ada jadwal) | 'waiting' (sebelum tendangan) | 'flying' (bola melayang) */
+    /** 'idle' (belum ada jadwal) | 'waiting' (sebelum tendangan) | 'flying' (bola melayang)
+     *  | 'deflect' (bola memantul setelah ditepis) */
     phase: 'idle',
     /** Batas per pemain, diisi calibrate() (A5). */
     calibration: { openMin: null, fistMax: null },
@@ -74,6 +95,15 @@ export function createGame() {
     flightMs: 0,
     whistleFired: false,
     canvas: { width: 640, height: 480 },
+    /** Jam game (ms), dipakai untuk jendela tangkap 300 ms. */
+    clockMs: 0,
+    /** Kapan terakhir ada telapak terbuka dekat bola (null = belum ada). */
+    lastOpenNearMs: null,
+    /** Sisa waktu power-up teriak dan jeda sebelum teriakan berikutnya (ms). */
+    shoutMs: 0,
+    shoutCooldownMs: 0,
+    /** Bola yang ditepis: { vx, vy, msLeft } selama phase 'deflect'. */
+    deflect: null,
   };
 }
 
@@ -134,25 +164,111 @@ export function scheduleKick(game, canvasWidth, canvasHeight = canvasWidth * 0.7
   game.waitMs = randomIn(KICK_DELAY_MS);
   game.flightMs = 0;
   game.whistleFired = false;
+  game.lastOpenNearMs = null;
+  game.deflect = null;
   game.ball = { x: canvasWidth / 2, y: canvasHeight * BALL_PATH.startY, scale: 0, active: false, inHitZone: false };
+}
+
+/** Jangkauan sebuah tangan terhadap bola, membesar saat power-up teriak aktif. */
+function handReach(game, hand) {
+  return (hand.size * HAND_REACH + BALL_RADIUS_PX) * getGloveBoost(game);
+}
+
+/**
+ * Pengali ukuran sarung dan jangkauan: SHOUT.REACH_BOOST saat power-up aktif, selain itu 1.
+ * @param {object} game
+ * @returns {number}
+ */
+export function getGloveBoost(game) {
+  return game.shoutMs > 0 ? SHOUT.REACH_BOOST : 1;
+}
+
+/** Teriakan melewati batas volume memulai power-up (maks. SHOUT.MAX_PER_ROUND per ronde). */
+function checkShout(game, audio, events) {
+  if (!audio || audio.rms < SHOUT.RMS_THRESHOLD) return;
+  if (game.shoutsLeft <= 0 || game.shoutCooldownMs > 0) return;
+  game.shoutsLeft -= 1;
+  game.shoutMs = SHOUT.DURATION_MS;
+  game.shoutCooldownMs = SHOUT.DURATION_MS + SHOUT.COOLDOWN_MS;
+  events.push({ type: EVENTS.SHOUT, payload: { remaining: game.shoutsLeft } });
+}
+
+/**
+ * Memeriksa tangkap atau tangkis saat bola di hit zone.
+ * Tangkap: telapak terbuka lalu menggenggam dalam CATCH_WINDOW_MS, atau dua tangan
+ * mengapit bola. Tangkap lebih diutamakan. Tangkis: tangan cepat melewati bola.
+ * @returns {{type: string, payload: object} | null}
+ */
+function checkSave(game, hands) {
+  const { ball } = game;
+  const near = hands.filter(
+    (hand) => Math.hypot(hand.center.x - ball.x, hand.center.y - ball.y) <= handReach(game, hand),
+  );
+  if (!near.length) return null;
+
+  const open = (hand) => isHandOpen(game, hand.openness);
+  if (near.some(open)) game.lastOpenNearMs = game.clockMs;
+
+  const xs = near.map((hand) => hand.center.x);
+  const clamped = near.length >= 2 && ball.x >= Math.min(...xs) && ball.x <= Math.max(...xs);
+  const gripped =
+    near.some((hand) => !open(hand)) &&
+    game.lastOpenNearMs !== null &&
+    game.clockMs - game.lastOpenNearMs <= CATCH_WINDOW_MS;
+
+  const origin = { x: ball.x, y: ball.y };
+  if (clamped || gripped) {
+    game.score += SCORE.CATCH;
+    game.saves += 1;
+    scheduleKick(game, game.canvas.width, game.canvas.height);
+    return { type: EVENTS.CATCH, payload: origin };
+  }
+
+  const fastest = near.reduce((a, b) => (b.speed > a.speed ? b : a));
+  if (fastest.speed < PARRY_MIN_SPEED) return null;
+
+  // Bola terpental searah ayunan; kalau tangan hampir diam, menjauh dari telapak.
+  let dx = fastest.vx;
+  let dy = fastest.vy;
+  if (Math.hypot(dx, dy) < 1e-6) {
+    dx = ball.x - fastest.center.x;
+    dy = ball.y - fastest.center.y;
+  }
+  const length = Math.hypot(dx, dy) || 1;
+  const vx = (dx / length) * DEFLECT_SPEED;
+  const vy = (dy / length) * DEFLECT_SPEED;
+
+  game.score += SCORE.PARRY;
+  game.saves += 1;
+  game.phase = 'deflect';
+  game.deflect = { vx, vy, msLeft: DEFLECT_MS };
+  ball.inHitZone = false;
+  return { type: EVENTS.PARRY, payload: { ...origin, vx, vy } };
 }
 
 /**
  * Memajukan game satu frame dan mengembalikan event yang terjadi.
  * @param {object} game
- * @param {Array<{center: {x: number, y: number}, openness: number, speed: number}>} hand
+ * @param {Array<{center: {x: number, y: number}, size: number, openness: number,
+ *   vx: number, vy: number, speed: number}> | null} hands - tangan dari tracker (0-2)
  * @param {{rms: number}} audio
  * @param {number} dt - waktu berlalu (ms)
  * @returns {Array<{type: string, payload?: object}>}
  */
-export function update(game, hand, audio, dt) {
+export function update(game, hands, audio, dt) {
   const events = [];
   const { width, height } = game.canvas;
+
+  game.clockMs += dt;
+  game.shoutMs = Math.max(0, game.shoutMs - dt);
+  game.shoutCooldownMs = Math.max(0, game.shoutCooldownMs - dt);
 
   if (game.phase === 'idle') {
     scheduleKick(game, width, height);
     return events;
   }
+
+  checkShout(game, audio, events);
 
   if (game.phase === 'waiting') {
     game.waitMs -= dt;
@@ -171,7 +287,16 @@ export function update(game, hand, audio, dt) {
     return events;
   }
 
-  // phase === 'flying': bola membesar mendekati layar.
+  if (game.phase === 'deflect') {
+    const { ball, deflect } = game;
+    ball.x += (deflect.vx * dt) / 1000;
+    ball.y += (deflect.vy * dt) / 1000;
+    deflect.msLeft -= dt;
+    if (deflect.msLeft <= 0) scheduleKick(game, width, height);
+    return events;
+  }
+
+  // phase === 'flying': bola melaju ke bidang gawang (scale 0.2 -> 1).
   game.flightMs += dt;
   const { ball, kick } = game;
   const t = Math.min(game.flightMs / kick.durationMs, 1);
@@ -182,11 +307,16 @@ export function update(game, hand, audio, dt) {
   ball.y = startY + (kick.targetY - startY) * t;
   ball.inHitZone = ball.scale >= HIT_ZONE.min && ball.scale <= HIT_ZONE.max;
 
-  // TODO (C3): cek tangkap/tangkis dengan `hand` saat ball.inHitZone; tambah game.saves.
-  // TODO (C4): power-up teriakan dari `audio.rms`.
+  if (ball.inHitZone) {
+    const save = checkSave(game, hands ?? []);
+    if (save) {
+      events.push(save);
+      return events;
+    }
+  }
 
   if (t >= 1) {
-    // Bola sampai layar tanpa dihentikan.
+    // Bola sampai bidang gawang tanpa dihentikan.
     ball.active = false;
     ball.inHitZone = false;
     game.conceded += 1;
@@ -208,5 +338,9 @@ export function resetRound(game) {
   game.waitMs = 0;
   game.flightMs = 0;
   game.whistleFired = false;
+  game.lastOpenNearMs = null;
+  game.shoutMs = 0;
+  game.shoutCooldownMs = 0;
+  game.deflect = null;
   game.ball = { x: 0, y: 0, scale: 0, active: false, inHitZone: false };
 }

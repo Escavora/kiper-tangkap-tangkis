@@ -90,4 +90,123 @@ assert.equal(G.getOpenThreshold(g3), 0.6, 'kalibrasi tidak hilang saat ronde bar
 G.calibrate(g3, 'fist', 1.0);
 assert.equal(G.getOpenThreshold(g3), G.DEFAULT_OPEN_THRESHOLD, 'kepalan lebih terbuka = tidak valid');
 
-console.log(`OK:${kicks.length} tendangan, ${whistles.length} peluit, ${goals.length} kebobolan`);
+// ---- C3 dan C4: tangkap, tangkis, teriak (tangan palsu) ----
+const hand = (ball, openness, extra = {}) => ({
+  center: { x: ball.x, y: ball.y },
+  size: 100,
+  openness,
+  vx: 0,
+  vy: 0,
+  speed: 0,
+  ...extra,
+});
+
+/** Membuat game yang bolanya sudah masuk hit zone, siap dites. */
+function gameInZone() {
+  const g = G.createGame();
+  g.canvas = { width: 854, height: 480 };
+  G.scheduleKick(g, 854, 480);
+  G.update(g, [], { rms: 0 }, g.waitMs); // peluit + tendangan
+  const stepMs = 16;
+  while (!g.ball.inHitZone) G.update(g, [], { rms: 0 }, stepMs);
+  return g;
+}
+
+// Tangkap: telapak terbuka lalu menggenggam dalam 300 ms (+3)
+{
+  const g = gameInZone();
+  assert.deepEqual(G.update(g, [hand(g.ball, 1.0)], { rms: 0 }, 16), [], 'terbuka saja belum tangkap');
+  const ev = G.update(g, [hand(g.ball, 0.2)], { rms: 0 }, 100);
+  assert.equal(ev[0]?.type, G.EVENTS.CATCH);
+  assert.equal(g.score, G.SCORE.CATCH);
+  assert.equal(g.saves, 1);
+  assert.equal(g.phase, 'waiting', 'tendangan berikutnya terjadwal');
+}
+
+// Menggenggam terlalu lambat (> 300 ms setelah terbuka) tidak menangkap
+{
+  const g = gameInZone();
+  G.update(g, [hand(g.ball, 1.0)], { rms: 0 }, 16);
+  const ev = G.update(g, [hand(g.ball, 0.2)], { rms: 0 }, G.CATCH_WINDOW_MS + 50);
+  assert.equal(ev.filter((e) => e.type === G.EVENTS.CATCH).length, 0);
+  assert.equal(g.score, 0);
+}
+
+// Kepalan dari awal (tidak pernah terbuka) tidak menangkap
+{
+  const g = gameInZone();
+  const ev = G.update(g, [hand(g.ball, 0.2)], { rms: 0 }, 16);
+  assert.equal(ev.length, 0);
+}
+
+// Dua tangan mengapit bola = tangkap
+{
+  const g = gameInZone();
+  const left = hand(g.ball, 1.0, { center: { x: g.ball.x - 60, y: g.ball.y } });
+  const right = hand(g.ball, 1.0, { center: { x: g.ball.x + 60, y: g.ball.y } });
+  const ev = G.update(g, [left, right], { rms: 0 }, 16);
+  assert.equal(ev[0]?.type, G.EVENTS.CATCH);
+}
+
+// Tangkis: tangan cepat melewati bola (+1), bola memantul searah ayunan
+{
+  const g = gameInZone();
+  const ev = G.update(g, [hand(g.ball, 1.0, { vx: 0.5, vy: 0, speed: 0.5 })], { rms: 0 }, 16);
+  assert.equal(ev[0]?.type, G.EVENTS.PARRY);
+  assert.ok(ev[0].payload.vx > 0 && Math.abs(ev[0].payload.vy) < 1e-6, 'terpental ke kanan');
+  assert.equal(g.score, G.SCORE.PARRY);
+  assert.equal(g.phase, 'deflect');
+  const x0 = g.ball.x;
+  G.update(g, [], { rms: 0 }, 100);
+  assert.ok(g.ball.x > x0, 'bola bergerak menjauh');
+  G.update(g, [], { rms: 0 }, G.DEFLECT_MS);
+  assert.equal(g.phase, 'waiting', 'setelah memantul, tendangan berikutnya terjadwal');
+}
+
+// Tangan pelan di dekat bola, atau tangan jauh dari bola, tidak menangkis
+{
+  const g = gameInZone();
+  const far = hand(g.ball, 1.0, { center: { x: g.ball.x + 600, y: g.ball.y }, speed: 1 });
+  assert.equal(G.update(g, [far], { rms: 0 }, 16).length, 0);
+  const slow = hand(g.ball, 1.0, { speed: 0.05 });
+  assert.equal(G.update(g, [slow], { rms: 0 }, 16).length, 0);
+}
+
+// Tangan di luar hit zone diabaikan, dan bola lolos tetap kebobolan
+{
+  const g = G.createGame();
+  G.scheduleKick(g, 854, 480);
+  G.update(g, [], { rms: 0 }, g.waitMs);
+  G.update(g, [hand(g.ball, 1.0, { speed: 1 })], { rms: 0 }, 16);
+  assert.equal(g.ball.inHitZone, false);
+  assert.equal(g.score, 0);
+  const ev = G.update(g, [], { rms: 0 }, 5000);
+  assert.ok(ev.some((e) => e.type === G.EVENTS.GOAL));
+  assert.equal(g.conceded, 1);
+}
+
+// Teriak: power-up 2 detik, maks. 3 kali per ronde, jangkauan sarung membesar
+{
+  const g = G.createGame();
+  G.scheduleKick(g, 854, 480);
+  assert.equal(G.getGloveBoost(g), 1);
+  assert.equal(G.update(g, [], { rms: 0.05 }, 16).filter((e) => e.type === G.EVENTS.SHOUT).length, 0, 'bicara biasa tidak dihitung');
+  const ev = G.update(g, [], { rms: 0.4 }, 16);
+  assert.ok(ev.some((e) => e.type === G.EVENTS.SHOUT));
+  assert.equal(g.shoutsLeft, G.SHOUT.MAX_PER_ROUND - 1);
+  assert.equal(G.getGloveBoost(g), G.SHOUT.REACH_BOOST);
+  // teriak terus-menerus tidak menghabiskan jatah dalam satu power-up
+  G.update(g, [], { rms: 0.4 }, 16);
+  assert.equal(g.shoutsLeft, G.SHOUT.MAX_PER_ROUND - 1);
+  G.update(g, [], { rms: 0 }, G.SHOUT.DURATION_MS);
+  assert.equal(G.getGloveBoost(g), 1, 'power-up habis setelah 2 detik');
+  // jatah habis setelah 3 kali
+  for (let i = 0; i < 5; i++) {
+    G.update(g, [], { rms: 0.4 }, G.SHOUT.DURATION_MS + G.SHOUT.COOLDOWN_MS + 1);
+  }
+  assert.equal(g.shoutsLeft, 0);
+  G.resetRound(g);
+  assert.equal(g.shoutsLeft, G.SHOUT.MAX_PER_ROUND);
+}
+
+console.log(`OK:${kicks.length} tendangan, ${whistles.length} peluit, ${goals.length} kebobolan, C3/C4 lulus`);
