@@ -41,11 +41,27 @@ Bagian: **C, Game & Visual**
   - C8: tampilan halaman dan tombol di `css/style.css` (#25, 44aa46b)
   - Menambah tes `tests/game_sim.mjs` untuk tangkap, tangkis, dan teriak (tangan palsu),
     serta halaman `tests/render_test.html` untuk mengecek tampilan tanpa webcam
+  - Mengubah gawang menjadi bingkai yang menjorok dari tepi layar (tiang dan mistar
+    membulat, jaring hanya di dalam bingkai) mengikuti gambar desain tim (#23, 14fee97)
+  - Menaruh pemain di depan gawang: tubuh pemain dipotong dari webcam dengan MediaPipe
+    Selfie Segmenter lalu digambar setelah gawang, sehingga gawang terlihat di belakang
+    pemain (#23, c9025e0)
+  - Memperbaiki potongan pemain yang hilang setelah ±1 detik: pengaman kecepatan ikut
+    menghitung frame pertama yang lambat. Sekarang frame pemanasan diabaikan, dan yang
+    lambat dijarangkan, bukan dimatikan (#23, dfb347f)
+  - Mengganti sprite sarung dengan gambar baru (tampak telapak, kiri dan kanan, buka dan
+    kepal), lalu menyetel ukuran dan titik tumpunya dari foto tangan sungguhan supaya
+    ujung jari sarung sejajar dengan jari dan manset menutup pergelangan (#20, #23,
+    6cb9581, 480de83)
+  - Menyusun materi presentasi dan tanya jawab bagian C untuk showcase
 - Kendala:
   - Keputusan tim mengubah arah bola (mengecil ke gawang), tapi zona tangkap di
     `game.js` memakai skala 0,8–1,0 sebagai kedekatan ke gawang. Jadi `ball.scale` tetap
     kedekatan, dan ukuran gambar bola dihitung terbalik di `drawBall`
   - Ambang kecepatan tangkis (`PARRY_MIN_SPEED`) masih tebakan, perlu diukur di tes langsung
-  - Belum dites dengan webcam sungguhan; baru lewat tes Node dan halaman tes tampilan
-- Rencana: tes bersama teman di localhost dan Vercel, menyetel ambang tangkis, lalu
-  DC (README cara main, laporan bab Game, `report.pdf`)
+  - Pengaman kecepatan potongan pemain sempat salah hitung dan mematikan fitur terlalu
+    cepat (diperbaiki di dfb347f)
+  - Kiri atau kanan sarung dipilih dari posisi tangan di layar, jadi bisa tertukar kalau
+    dua tangan bersilang. Perbaikan penuh butuh data handedness dari MediaPipe
+- Rencana: tes bersama teman di localhost dan Vercel (hasilnya ditulis di Issue #21–#25),
+  menyetel ambang tangkis, lalu DC (README cara main, laporan bab Game, `report.pdf`)
