@@ -120,6 +120,10 @@ How to update:
 
 ### Fixed
 
+- `2026-12-09 23:00 WIB` — Parry and catch are easier to land: the parry swipe speed is lower
+  (a very fast swipe blurs the hand and the tracker loses it), the hand reaches further, the
+  shortest ball flight is longer so the hit zone lasts about 375 ms, and the target ring turns
+  green while a hand is in reach (9027bad, @RomualdusHaryPrabowo)
 - `2026-12-09 21:35 WIB` — The player stays in front of the goal: the speed check no longer
   switches it off after the first second, and a slow cutout now runs every few frames
   instead (dfb347f, @RomualdusHaryPrabowo)

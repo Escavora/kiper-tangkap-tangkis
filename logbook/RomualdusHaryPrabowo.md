@@ -53,12 +53,18 @@ Bagian: **C, Game & Visual**
     kepal), lalu menyetel ukuran dan titik tumpunya dari foto tangan sungguhan supaya
     ujung jari sarung sejajar dengan jari dan manset menutup pergelangan (#20, #23,
     6cb9581, 480de83)
+  - Memudahkan tangkis dan tangkap karena terasa susah dan hampir selalu kebobolan:
+    ambang kecepatan tangkis diturunkan dari 0,25 ke 0,12, jangkauan tangan dinaikkan
+    dari 1,6 ke 2,0 kali ukuran tangan, lama terbang tercepat dari 1200 ke 1500 ms, dan
+    cincin target berubah hijau saat tangan sudah dalam jangkauan (#21, #23, 9027bad)
   - Menyusun materi presentasi dan tanya jawab bagian C untuk showcase
 - Kendala:
   - Keputusan tim mengubah arah bola (mengecil ke gawang), tapi zona tangkap di
     `game.js` memakai skala 0,8–1,0 sebagai kedekatan ke gawang. Jadi `ball.scale` tetap
     kedekatan, dan ukuran gambar bola dihitung terbalik di `drawBall`
-  - Ambang kecepatan tangkis (`PARRY_MIN_SPEED`) masih tebakan, perlu diukur di tes langsung
+  - Tangkis terasa sulit: ayunan yang cukup cepat membuat tangan blur dan landmark hilang,
+    jadi kecepatan tinggi tidak sempat terbaca. Ambang (`PARRY_MIN_SPEED`) masih perlu
+    disetel dengan tes langsung
   - Pengaman kecepatan potongan pemain sempat salah hitung dan mematikan fitur terlalu
     cepat (diperbaiki di dfb347f)
   - Kiri atau kanan sarung dipilih dari posisi tangan di layar, jadi bisa tertukar kalau
