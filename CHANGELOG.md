@@ -107,6 +107,8 @@ How to update:
 
 ### Changed
 
+- `2026-12-09 23:06 WIB` — A quieter shout now grows the gloves: the shout threshold is
+  lowered from 0.15 to 0.10 (87ef879, @ElfaNovianaa)
 - `2026-12-09 21:17 WIB` — Goal is now an inset frame (rounded posts and crossbar, open at
   the bottom) with the net only inside it, matching the final screen design
   (14fee97, @RomualdusHaryPrabowo)
@@ -120,6 +122,8 @@ How to update:
 
 ### Fixed
 
+- `2026-12-09 23:06 WIB` — The catch "dug" sound is now audible on laptop speakers, with a
+  short mid-range tap on top of the bass thump (87ef879, @ElfaNovianaa)
 - `2026-12-09 23:00 WIB` — Parry and catch are easier to land: the parry swipe speed is lower
   (a very fast swipe blurs the hand and the tracker loses it), the hand reaches further, the
   shortest ball flight is longer so the hit zone lasts about 375 ms, and the target ring turns
