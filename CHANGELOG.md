@@ -27,6 +27,9 @@ How to update:
 
 ### Added
 
+- `2026-12-09 23:54 WIB` — The whole game uses the title font: buttons, hints, HUD labels, the
+  debug panel and the calibration message, which now shares the HUD panel style (3af13c3,
+  @Escavora)
 - `2026-12-09 23:48 WIB` — The in-game HUD is a stadium scoreboard: a lime score tile that
   pulses when you score, saves and goals conceded, three shout markers, a blinking REC badge,
   and animated chevrons showing which side the whistle came from (e714806, @Escavora)
