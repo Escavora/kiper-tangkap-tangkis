@@ -1,3 +1,11 @@
+/* Huruf papan skor stadion untuk judul; SIL Open Font License. */
+@font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('../assets/fonts/big-shoulders-display-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
 :root {
   --bg: #0f1a14;
   --panel: #16281d;
@@ -36,8 +44,12 @@ body {
 
 .app__header h1 {
   margin: 0;
-  font-size: 1.5rem;
-  letter-spacing: 0.02em;
+  font-family: 'Big Shoulders Display', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 2.25rem;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 
 .stage {
@@ -155,7 +167,7 @@ body {
 
 @media (max-width: 600px) {
   .app__header h1 {
-    font-size: 1.2rem;
+    font-size: 1.75rem;
   }
 
   .controls button {
