@@ -27,6 +27,11 @@ How to update:
 
 ### Added
 
+- `2026-12-09 23:48 WIB` — The in-game HUD is a stadium scoreboard: a lime score tile that
+  pulses when you score, saves and goals conceded, three shout markers, a blinking REC badge,
+  and animated chevrons showing which side the whistle came from (e714806, @Escavora)
+- `2026-12-09 23:48 WIB` — The page title uses a stadium scoreboard font (a048054, bbb5bf0,
+  @Escavora)
 - `2026-12-09 23:30 WIB` — Saves show "DITANGKAP! +3" or "DITEPIS! +1" on screen, and catches
   and parries are animated: a caught ball snaps into one glove or between both gloves and
   follows the hands, a parried ball spins away with a trail, and the saving gloves pulse with
