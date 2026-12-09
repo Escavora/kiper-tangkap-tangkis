@@ -62,6 +62,14 @@ export const BALL_FLIGHT_MS = { min: 1500, max: 2300 };
 /** Lintasan bola: mulai kecil dekat horizon (startY = pecahan tinggi canvas). */
 export const BALL_PATH = { startScale: 0.2, startY: 0.45 };
 
+/**
+ * Ronde berjalan sampai skor mencapai WIN_SCORE (menang) atau kebobolan
+ * MAX_CONCEDED kali (kalah). Hasil muncul RESULT_DELAY_MS setelah bola terakhir
+ * (supaya animasi dan bunyinya selesai), lalu game menunggu pemain memilih Main lagi
+ * (resetRound) atau Selesai; pilihannya diatur main.js.
+ */
+export const ROUND = { WIN_SCORE: 20, MAX_CONCEDED: 3, RESULT_DELAY_MS: 1200 };
+
 const randomIn = ({ min, max }) => min + Math.random() * (max - min);
 
 /** Jenis event yang dikeluarkan update(). */
@@ -72,6 +80,7 @@ export const EVENTS = {
   PARRY: 'parry',
   SHOUT: 'shout',
   GOAL: 'goal',
+  ROUND_END: 'roundEnd',
 };
 
 /**
@@ -85,7 +94,7 @@ export function createGame() {
     conceded: 0,
     shoutsLeft: SHOUT.MAX_PER_ROUND,
     /** 'idle' (belum ada jadwal) | 'waiting' (sebelum tendangan) | 'flying' (bola melayang)
-     *  | 'deflect' (bola memantul setelah ditepis) */
+     *  | 'deflect' (bola memantul setelah ditepis) | 'result' (ronde selesai, hasil tampil) */
     phase: 'idle',
     /** Batas per pemain, diisi calibrate() (A5). */
     calibration: { openMin: null, fistMax: null },
@@ -106,8 +115,11 @@ export function createGame() {
     shoutCooldownMs: 0,
     /** Bola yang ditepis: { vx, vy, msLeft } selama phase 'deflect'. */
     deflect: null,
+    /** Hasil ronde selama phase 'result': { won, saves, conceded, score, elapsedMs, shown }. */
+    roundResult: null,
   };
 }
+
 
 /** Batas buka/kepal sebelum kalibrasi (hasil ukur: buka 1.03, kepal 0.24). */
 export const DEFAULT_OPEN_THRESHOLD = 0.6;
@@ -226,7 +238,6 @@ function checkSave(game, hands) {
   if (clamped || gripped) {
     game.score += SCORE.CATCH;
     game.saves += 1;
-    scheduleKick(game, game.canvas.width, game.canvas.height);
     const holders = clamped ? near : near.filter((hand) => !open(hand));
     return { type: EVENTS.CATCH, payload: { ...origin, points: SCORE.CATCH, hands: centers(holders) } };
   }
@@ -255,6 +266,40 @@ function checkSave(game, hands) {
 }
 
 /**
+ * Setelah satu tendangan selesai: tutup ronde kalau skor sudah ROUND.WIN_SCORE atau
+ * kebobolan sudah ROUND.MAX_CONCEDED, selain itu jadwalkan tendangan berikutnya.
+ */
+function finishKick(game) {
+  const won = game.score >= ROUND.WIN_SCORE;
+  if (!won && game.conceded < ROUND.MAX_CONCEDED) {
+    scheduleKick(game, game.canvas.width, game.canvas.height);
+    return;
+  }
+  game.phase = 'result';
+  game.ball = { ...game.ball, active: false, inHitZone: false };
+  game.deflect = null;
+  game.roundResult = {
+    won,
+    saves: game.saves,
+    conceded: game.conceded,
+    score: game.score,
+    elapsedMs: 0,
+    shown: false,
+  };
+}
+
+/** Phase 'result': umumkan hasil setelah jeda, lalu tunggu sampai resetRound dipanggil. */
+function updateResult(game, dt, events) {
+  const result = game.roundResult;
+  result.elapsedMs += dt;
+  if (!result.shown && result.elapsedMs >= ROUND.RESULT_DELAY_MS) {
+    result.shown = true;
+    const { won, saves, conceded, score } = result;
+    events.push({ type: EVENTS.ROUND_END, payload: { won, saves, conceded, score } });
+  }
+}
+
+/**
  * Memajukan game satu frame dan mengembalikan event yang terjadi.
  * @param {object} game
  * @param {Array<{center: {x: number, y: number}, size: number, openness: number,
@@ -273,6 +318,12 @@ export function update(game, hands, audio, dt) {
 
   if (game.phase === 'idle') {
     scheduleKick(game, width, height);
+    return events;
+  }
+
+  // Selama hasil tampil tidak ada tendangan, dan teriakan tidak memakan jatah.
+  if (game.phase === 'result') {
+    updateResult(game, dt, events);
     return events;
   }
 
@@ -300,7 +351,7 @@ export function update(game, hands, audio, dt) {
     ball.x += (deflect.vx * dt) / 1000;
     ball.y += (deflect.vy * dt) / 1000;
     deflect.msLeft -= dt;
-    if (deflect.msLeft <= 0) scheduleKick(game, width, height);
+    if (deflect.msLeft <= 0) finishKick(game);
     return events;
   }
 
@@ -319,6 +370,8 @@ export function update(game, hands, audio, dt) {
     const save = checkSave(game, hands ?? []);
     if (save) {
       events.push(save);
+      // Tangkap langsung selesai; tangkis selesai setelah bola memantul (phase 'deflect').
+      if (save.type === EVENTS.CATCH) finishKick(game);
       return events;
     }
   }
@@ -329,7 +382,7 @@ export function update(game, hands, audio, dt) {
     ball.inHitZone = false;
     game.conceded += 1;
     events.push({ type: EVENTS.GOAL, payload: { side: kick.side } });
-    scheduleKick(game, width, height);
+    finishKick(game);
   }
 
   return events;
@@ -350,5 +403,6 @@ export function resetRound(game) {
   game.shoutMs = 0;
   game.shoutCooldownMs = 0;
   game.deflect = null;
+  game.roundResult = null;
   game.ball = { x: 0, y: 0, scale: 0, active: false, inHitZone: false };
 }

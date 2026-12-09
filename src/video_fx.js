@@ -1,6 +1,6 @@
 /**
  * Render Canvas 2D: webcam, gawang (tiang, mistar, jaring), sarung dan bola,
- * partikel, HUD skor/FPS, guncangan layar, dan panel debug.
+ * partikel, HUD skor/FPS, layar hasil ronde, guncangan layar, dan panel debug.
  *
  * Urutan gambar tiap frame (diatur main.js): drawFrame, drawBall, drawGlove, drawSaved,
  * drawParticles, drawEffects, lalu HUD. Guncangan layar dihitung di drawFrame dan dipakai
@@ -763,7 +763,9 @@ function formatClock(ms) {
  * Hanya memakai renderer.ctx.
  * @param {{ctx: CanvasRenderingContext2D}} renderer
  * @param {{score: number, saves: number, conceded: number, shoutsLeft: number,
- *   fps: number, latencyMs: number, recordingMs: number | null}} hud
+ *   fps: number, latencyMs: number, recordingMs: number | null,
+ *   round?: {winScore: number, maxConceded: number}}} hud - round: target ronde,
+ *   ditampilkan di papan skor sebagai "/20" di petak skor dan "1/3" di kebobolan
  */
 export function drawHud(renderer, hud) {
   const { ctx } = renderer;
@@ -794,6 +796,298 @@ export function drawHud(renderer, hud) {
   ctx.restore();
 }
 
+const LOSE_COLOR = '#ff5a5a';
+const CONFETTI_COLORS = [HUD_ACCENT, '#ffffff', '#ffd54f', '#7fdcff', '#ff6fb5'];
+const CONFETTI_COUNT = 110;
+/** Kembang api saat menang: kapan meledak (ms) dan di mana (pecahan lebar/tinggi). */
+const FIREWORKS = [
+  { at: 0, x: 0.2, y: 0.3 },
+  { at: 350, x: 0.8, y: 0.26 },
+  { at: 800, x: 0.5, y: 0.16 },
+  { at: 1400, x: 0.28, y: 0.38 },
+  { at: 1900, x: 0.74, y: 0.4 },
+  { at: 2600, x: 0.5, y: 0.22 },
+];
+const FIREWORK_MS = 1100;
+const RAIN_COUNT = 70;
+
+/** Angka acak tetap 0..1 per (i, k), jadi confetti dan hujan tidak perlu disimpan. */
+const seeded = (i, k) => {
+  const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** Pantulan saat mendarat, untuk judul KALAH yang jatuh. */
+function easeOutBounce(t) {
+  const n = 7.5625;
+  const d = 2.75;
+  if (t < 1 / d) return n * t * t;
+  if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75;
+  if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375;
+  return n * (t -= 2.625 / d) * t + 0.984375;
+}
+
+/**
+ * Layar hasil ronde. Menang: kilat putih, sinar berputar, kembang api, hujan confetti,
+ * dan judul yang berdenyut. Kalah: kilat merah, tepi layar merah gelap yang berdenyut
+ * seperti detak jantung, hujan rintik, dan judul yang jatuh lalu menghantam.
+ * Di bawahnya tombol MAIN LAGI dan SELESAI (lihat getResultButtons).
+ * Semua dihitung dari shownMs (tanpa state), jadi hanya memakai renderer.ctx.
+ * @param {{ctx: CanvasRenderingContext2D}} renderer
+ * @param {{won: boolean, score: number, winScore: number, saves: number, conceded: number,
+ *   maxConceded: number, shownMs: number,
+ *   buttons: {shownMs: number, hoverId: string | null, progress: number} | null}} result -
+ *   shownMs: sudah berapa lama hasil tampil; buttons: null sebelum tombol muncul,
+ *   hoverId/progress: tombol yang sedang ditunjuk sarung dan isi progresnya (0..1)
+ */
+export function drawRoundResult(renderer, result) {
+  const { ctx } = renderer;
+  const { width, height } = ctx.canvas;
+  const age = result.shownMs;
+  ctx.save();
+  if (result.won) drawWinBackdrop(ctx, width, height, age);
+  else drawLoseBackdrop(ctx, width, height, age);
+  drawResultText(ctx, width, height, age, result);
+  if (result.buttons) drawResultButtons(ctx, width, height, result.buttons);
+  ctx.restore();
+}
+
+/**
+ * Letak tombol di layar hasil, dalam piksel canvas. Dipakai untuk menggambar dan
+ * untuk mengecek sarung, klik, atau tombol keyboard di main.js.
+ * @param {number} width - lebar canvas
+ * @param {number} height - tinggi canvas
+ * @returns {Array<{id: 'again' | 'quit', label: string, key: string,
+ *   x: number, y: number, w: number, h: number}>}
+ */
+export function getResultButtons(width, height) {
+  const w = 230;
+  const h = 64;
+  const gap = 48;
+  const y = height / 2 + 100;
+  const left = width / 2 - w - gap / 2;
+  return [
+    { id: 'again', label: 'MAIN LAGI', key: 'ENTER', x: left, y, w, h },
+    { id: 'quit', label: 'SELESAI', key: 'ESC', x: left + w + gap, y, w, h },
+  ];
+}
+
+/** Tombol hasil: muncul memudar; yang ditunjuk membesar dan terisi selama sarung ditahan. */
+function drawResultButtons(ctx, width, height, buttons) {
+  const appear = clamp01(buttons.shownMs / 250);
+  ctx.save();
+  ctx.globalAlpha = appear;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const b of getResultButtons(width, height)) {
+    const isMain = b.id === 'again';
+    const hovered = buttons.hoverId === b.id;
+    const grow = hovered ? 1.07 : 1;
+    ctx.save();
+    ctx.translate(b.x + b.w / 2, b.y + b.h / 2 + (1 - appear) * 16);
+    ctx.scale(grow, grow);
+    const x = -b.w / 2;
+    const y = -b.h / 2;
+
+    if (hovered) {
+      ctx.shadowColor = isMain ? HUD_ACCENT : '#ffffff';
+      ctx.shadowBlur = 22;
+    }
+    ctx.fillStyle = isMain ? HUD_ACCENT : HUD_BG;
+    ctx.strokeStyle = isMain ? HUD_ACCENT : HUD_BORDER;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, b.w, b.h, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Progres menahan sarung: terisi dari kiri ke kanan.
+    if (hovered && buttons.progress > 0) {
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = isMain ? 'rgba(15, 26, 20, 0.28)' : 'rgba(212, 255, 58, 0.35)';
+      ctx.fillRect(x, y, b.w * clamp01(buttons.progress), b.h);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = isMain ? HUD_INK : '#fff';
+    ctx.font = display(28);
+    ctx.letterSpacing = '1.5px';
+    ctx.fillText(b.label, 0, -7);
+    ctx.font = display(12);
+    ctx.letterSpacing = '1.5px';
+    ctx.fillStyle = isMain ? 'rgba(15, 26, 20, 0.65)' : HUD_MUTED;
+    ctx.fillText(b.key, 0, 18);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawWinBackdrop(ctx, width, height, age) {
+  const cx = width / 2;
+  const cy = height / 2 - 40;
+  ctx.fillStyle = `rgba(0, 0, 0, ${0.45 * clamp01(age / 300)})`;
+  ctx.fillRect(0, 0, width, height);
+
+  // Sinar berputar di belakang judul.
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(age / 2500);
+  ctx.globalAlpha = 0.16 * clamp01(age / 400);
+  ctx.fillStyle = HUD_ACCENT;
+  const rays = 16;
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, width, a, a + Math.PI / rays);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Cahaya keemasan di tengah.
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 260);
+  glow.addColorStop(0, `rgba(255, 213, 79, ${0.35 * clamp01(age / 300)})`);
+  glow.addColorStop(1, 'rgba(255, 213, 79, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Kembang api: lingkaran titik yang mengembang, jatuh sedikit, lalu padam.
+  for (const [n, fw] of FIREWORKS.entries()) {
+    const p = (age - fw.at) / FIREWORK_MS;
+    if (p < 0 || p > 1) continue;
+    const color = CONFETTI_COLORS[n % CONFETTI_COLORS.length];
+    const radius = 150 * easeOut(p);
+    ctx.globalAlpha = 1 - p;
+    ctx.fillStyle = color;
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2;
+      const x = fw.x * width + Math.cos(a) * radius;
+      const y = fw.y * height + Math.sin(a) * radius + 50 * p * p;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.5 * (1 - p) + 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Confetti: berguguran terus dari atas, bergoyang dan berputar.
+  for (let i = 0; i < CONFETTI_COUNT; i++) {
+    const t = (age - seeded(i, 1) * 700) / 1000;
+    if (t < 0) continue;
+    const speed = 140 + 160 * seeded(i, 2);
+    const y = ((speed * t) % (height + 40)) - 20;
+    const x = seeded(i, 3) * width + Math.sin(t * (2 + 3 * seeded(i, 4)) + i) * 26;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(t * (3 + 5 * seeded(i, 5)));
+    ctx.scale(1, Math.cos(t * (5 + 6 * seeded(i, 6))));
+    ctx.fillStyle = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+    ctx.fillRect(-5, -3, 10, 6);
+    ctx.restore();
+  }
+
+  // Kilat putih di awal.
+  if (age < 260) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * (1 - age / 260)})`;
+    ctx.fillRect(0, 0, width, height);
+  }
+}
+
+function drawLoseBackdrop(ctx, width, height, age) {
+  ctx.fillStyle = `rgba(8, 0, 0, ${0.65 * clamp01(age / 500)})`;
+  ctx.fillRect(0, 0, width, height);
+
+  // Tepi merah gelap yang berdenyut seperti detak jantung (sekitar sekali per detik).
+  const beat = Math.max(0, Math.sin((age / 1000) * Math.PI * 2 * 1.1)) ** 6;
+  const vignette = ctx.createRadialGradient(width / 2, height / 2, height * 0.2, width / 2, height / 2, width * 0.65);
+  vignette.addColorStop(0, 'rgba(120, 0, 0, 0)');
+  vignette.addColorStop(1, `rgba(150, 0, 0, ${(0.55 + 0.3 * beat) * clamp01(age / 400)})`);
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, width, height);
+
+  // Hujan rintik tipis.
+  ctx.strokeStyle = 'rgba(200, 205, 225, 0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    const t = age / 1000 + seeded(i, 7) * 3;
+    const speed = 520 + 300 * seeded(i, 8);
+    const y = ((speed * t) % (height + 60)) - 30;
+    const x = seeded(i, 9) * (width + 60) - 30 - (y * 0.12);
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 4, y + 22);
+  }
+  ctx.stroke();
+
+  // Kilat merah saat judul menghantam.
+  const impact = age - 450;
+  if (impact >= 0 && impact < 300) {
+    ctx.fillStyle = `rgba(255, 40, 40, ${0.35 * (1 - impact / 300)})`;
+    ctx.fillRect(0, 0, width, height);
+  }
+}
+
+function drawResultText(ctx, width, height, age, result) {
+  const cx = width / 2;
+  const cy = height / 2;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = HUD_BG;
+
+  const title = result.won ? 'MENANG!' : 'KALAH';
+  ctx.save();
+  if (result.won) {
+    // Muncul membesar melewati ukuran asli, lalu berdenyut pelan.
+    const pop = age < 250 ? 0.4 + 0.85 * (age / 250) : 1.25 - 0.25 * clamp01((age - 250) / 180);
+    const pulse = 1 + 0.045 * Math.sin(age / 160);
+    ctx.translate(cx, cy - 40);
+    ctx.scale(pop * pulse, pop * pulse);
+    ctx.rotate(Math.sin(age / 420) * 0.03);
+    ctx.shadowColor = HUD_ACCENT;
+    ctx.shadowBlur = 28;
+  } else {
+    // Jatuh dari atas, memantul, lalu bergetar sebentar saat menghantam.
+    const drop = 1 - easeOutBounce(clamp01(age / 650));
+    const impact = age - 450;
+    const shake = impact > 0 && impact < 450 ? 9 * (1 - impact / 450) * Math.sin(age / 14) : 0;
+    ctx.translate(cx + shake, cy - 40 - drop * 280);
+    ctx.shadowColor = 'rgba(255, 30, 30, 0.9)';
+    ctx.shadowBlur = 24;
+  }
+  ctx.font = display(result.won ? 96 : 92);
+  ctx.letterSpacing = '3px';
+  ctx.lineWidth = 12;
+  ctx.strokeText(title, 0, 0);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = result.won ? HUD_ACCENT : LOSE_COLOR;
+  ctx.fillText(title, 0, 0);
+  ctx.restore();
+
+  // Ringkasan muncul setelah judul.
+  ctx.globalAlpha = clamp01((age - (result.won ? 250 : 650)) / 300);
+  ctx.font = display(24);
+  ctx.letterSpacing = '0.5px';
+  ctx.lineWidth = 6;
+  const summary = `Skor ${result.score}/${result.winScore} · Menahan ${result.saves} · Kebobolan ${result.conceded}`;
+  ctx.strokeText(summary, cx, cy + 34);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(summary, cx, cy + 34);
+
+  ctx.font = display(17);
+  ctx.lineWidth = 4;
+  const hint = result.won
+    ? 'Tahan sarung di tombol, atau klik'
+    : `Kumpulkan ${result.winScore} poin sebelum kebobolan ${result.maxConceded}× · tahan sarung di tombol, atau klik`;
+  ctx.strokeText(hint, cx, cy + 68);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillText(hint, cx, cy + 68);
+  ctx.globalAlpha = 1;
+}
+
 /**
  * Papan skor siaran di atas tengah: petak SKOR lime (gaya tombol utama halaman) yang
  * berdenyut saat skor naik, lalu SELAMAT dan KEBOBOLAN, lalu jatah TERIAK sebagai penanda.
@@ -819,11 +1113,16 @@ function drawScoreboard(ctx, renderer, hud, width, now) {
   };
 
   const score = String(hud.score);
+  // Target ronde ditulis kecil di belakang angka skor, mis. "9/15".
+  const target = hud.round ? `/${hud.round.winScore}` : '';
   const skorLabel = measureLabel('SKOR');
-  const tileW = pad + skorLabel + labelGap + Math.max(measureNumber(score, 38), 22) + pad;
+  const scoreW = Math.max(measureNumber(score, 38), 22);
+  const targetW = target ? 3 + measureNumber(target, 20) : 0;
+  const tileW = pad + skorLabel + labelGap + scoreW + targetW + pad;
+  const conceded = hud.round ? `${hud.conceded}/${hud.round.maxConceded}` : String(hud.conceded);
   const stats = [
     ['SELAMAT', String(hud.saves)],
-    ['KEBOBOLAN', String(hud.conceded)],
+    ['KEBOBOLAN', conceded],
   ].map(([label, value]) => ({ label, value, lw: measureLabel(label), vw: measureNumber(value, 26) }));
   const pipR = 5;
   const pipGap = 7;
@@ -868,6 +1167,12 @@ function drawScoreboard(ctx, renderer, hud, width, now) {
   ctx.fillStyle = HUD_INK;
   ctx.fillText(score, 0, 0);
   ctx.restore();
+  if (target) {
+    ctx.font = display(20);
+    ctx.letterSpacing = '0px';
+    ctx.fillStyle = 'rgba(15, 26, 20, 0.6)';
+    ctx.fillText(target, numX + scoreW + 3, baseline);
+  }
 
   // Bagian lain dipisah garis tipis.
   let x = x0 + tileW;

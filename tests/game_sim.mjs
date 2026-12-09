@@ -234,4 +234,94 @@ function gameInZone() {
 // Zona kena paling sedikit 350 ms pada tendangan tercepat
 assert.ok(G.BALL_FLIGHT_MS.min * (1 - 0.8) / 0.8 >= 350, 'zona kena cukup lama');
 
+// ---- Ronde: menang di skor ROUND.WIN_SCORE, kalah di kebobolan ROUND.MAX_CONCEDED ----
+
+/** Menjalankan satu tendangan sampai selesai: 'catch', 'parry', atau 'goal'. */
+function playKick(g, outcome) {
+  const step = (hands, dt) => G.update(g, hands, { rms: 0 }, dt);
+  while (g.phase !== 'flying') step([], 16);
+  while (!g.ball.inHitZone) step([], 16);
+  if (outcome === 'catch') {
+    step([hand(g.ball, 1.0)], 16);
+    step([hand(g.ball, 0.2)], 16);
+  } else if (outcome === 'parry') {
+    step([hand(g.ball, 1.0, { vx: 0.5, vy: 0, speed: 0.5 })], 16);
+    step([], G.DEFLECT_MS);
+  } else {
+    while (g.phase === 'flying') step([], 16);
+  }
+}
+
+/** Game baru yang sudah siap menendang. */
+function newRoundGame() {
+  const g = G.createGame();
+  g.canvas = { width: 854, height: 480 };
+  G.resetRound(g);
+  return g;
+}
+
+// Skor mencapai WIN_SCORE = menang walau sempat kebobolan; hasil muncul setelah jeda,
+// lalu game menunggu pilihan pemain (tidak mulai ulang sendiri)
+{
+  const g = newRoundGame();
+  // 6 tangkap (18) + 2 tepis (2) = 20, kebobolan 2
+  const plan = ['catch', 'goal', 'catch', 'goal', 'catch', 'catch', 'catch', 'catch', 'parry', 'parry'];
+  plan.forEach((outcome, i) => {
+    playKick(g, outcome);
+    assert.equal(g.phase === 'result', i === plan.length - 1, `ronde selesai tepat di tendangan ke-${plan.length}`);
+  });
+  assert.equal(g.score, G.ROUND.WIN_SCORE);
+  assert.equal(g.ball.active, false, 'bola tidak digambar saat hasil');
+
+  let ev = G.update(g, [], { rms: 0 }, G.ROUND.RESULT_DELAY_MS - 50);
+  assert.equal(ev.length, 0, 'hasil belum diumumkan selama jeda');
+  ev = G.update(g, [], { rms: 0 }, 100);
+  assert.equal(ev[0]?.type, G.EVENTS.ROUND_END);
+  assert.deepEqual(ev[0].payload, { won: true, saves: 8, conceded: 2, score: 20 });
+  assert.equal(g.roundResult.shown, true);
+
+  // Teriak selama hasil tampil tidak memakan jatah
+  G.update(g, [], { rms: 0.4 }, 16);
+  assert.equal(g.shoutsLeft, G.SHOUT.MAX_PER_ROUND);
+
+  // Menunggu lama pun tetap di layar hasil, tanpa tendangan dan tanpa event baru
+  ev = G.update(g, [], { rms: 0 }, 60000);
+  assert.equal(ev.length, 0);
+  assert.equal(g.phase, 'result');
+
+  // Main lagi = resetRound: skor nol, lalu tendangan pertama terjadwal
+  G.resetRound(g);
+  assert.equal(g.score, 0);
+  assert.equal(g.saves + g.conceded, 0);
+  assert.equal(g.roundResult, null);
+  G.update(g, [], { rms: 0 }, 16);
+  assert.equal(g.phase, 'waiting', 'tendangan pertama ronde baru terjadwal');
+}
+
+// Kebobolan MAX_CONCEDED sebelum skor WIN_SCORE = kalah
+{
+  const g = newRoundGame();
+  for (const outcome of ['catch', 'goal', 'parry', 'goal', 'catch']) playKick(g, outcome);
+  assert.notEqual(g.phase, 'result', 'kebobolan 2 masih main');
+  playKick(g, 'goal');
+  assert.equal(g.phase, 'result');
+  const ev = G.update(g, [], { rms: 0 }, G.ROUND.RESULT_DELAY_MS);
+  assert.equal(ev[0]?.type, G.EVENTS.ROUND_END);
+  assert.deepEqual(ev[0].payload, { won: false, saves: 3, conceded: 3, score: 7 });
+}
+
+// Tepisan yang membuat skor tembus WIN_SCORE: menang setelah bola selesai memantul
+{
+  const g = newRoundGame();
+  for (const outcome of ['catch', 'catch', 'catch', 'catch', 'catch', 'catch', 'parry']) playKick(g, outcome); // 19
+  assert.notEqual(g.phase, 'result');
+  while (!g.ball.inHitZone) G.update(g, [], { rms: 0 }, 16);
+  G.update(g, [hand(g.ball, 1.0, { vx: 0.5, vy: 0, speed: 0.5 })], { rms: 0 }, 16);
+  assert.equal(g.phase, 'deflect', 'bola masih memantul');
+  G.update(g, [], { rms: 0 }, G.DEFLECT_MS);
+  assert.equal(g.phase, 'result');
+  assert.equal(g.roundResult.won, true);
+  assert.equal(g.roundResult.score, 20);
+}
+
 console.log(`OK:${kicks.length} tendangan, ${whistles.length} peluit, ${goals.length} kebobolan, C3/C4 lulus`);

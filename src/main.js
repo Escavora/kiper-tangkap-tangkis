@@ -3,7 +3,7 @@
  * serta menghitung FPS dan latensi.
  */
 
-import { startCapture } from './capture.js';
+import { startCapture, stopCapture } from './capture.js';
 import { initHandLandmarker, detectHands, createHandTracker } from './landmark.js';
 import {
   createAudioEngine,
@@ -13,6 +13,7 @@ import {
   playCatchSound,
   playParrySound,
   playGoalSound,
+  playRoundEndSound,
   getOutputStream,
 } from './audio_fx.js';
 import { createRecorder, startRecording, stopRecording, createDownloadLink } from './recorder.js';
@@ -27,18 +28,22 @@ import {
   drawEffects,
   drawHud,
   drawBanner,
+  drawRoundResult,
+  getResultButtons,
   drawDebugPanel,
   triggerGoalShake,
 } from './video_fx.js';
 import {
   createGame,
   update,
+  resetRound,
   calibrate,
   getOpenThreshold,
   isHandOpen,
   getGloveBoost,
   EVENTS,
   SHOUT,
+  ROUND,
 } from './game.js';
 
 const videoEl = document.getElementById('webcam');
@@ -66,6 +71,11 @@ const GLOVE_REFERENCE_SIZE = 100;
 /** Loop berhenti saat tab tersembunyi; dibatasi supaya bola tidak melompat. */
 const MAX_DT_MS = 100;
 
+/** Tombol hasil baru bisa dipilih sekian ms setelah hasil tampil, supaya tidak terpilih tak sengaja. */
+const RESULT_BUTTONS_DELAY_MS = 1000;
+/** Lama sarung ditahan di tombol hasil sampai terpilih. */
+const RESULT_DWELL_MS = 1500;
+
 const stats = {
   fps: 0,
   latencyMs: 0,
@@ -77,8 +87,12 @@ let audio = null;
 let renderer = null;
 let game = null;
 let recorder = null;
+/** Kamera + mic yang sedang terbuka: { stream, audioContext } atau null. */
+let capture = null;
+/** false setelah pemain memilih Selesai; loop berhenti di frame berikutnya. */
+let running = false;
 let lastFrameStart = 0;
-const trackHands = createHandTracker(canvas.width, canvas.height);
+let trackHands = createHandTracker(canvas.width, canvas.height);
 let lastVideoTime = -1;
 let hands = [];
 let tracked = [];
@@ -89,22 +103,94 @@ let notice = null;
 let showDebug = false;
 /** Waktu mulai rekam (performance.now()), null kalau tidak merekam. */
 let recordStartedAt = null;
+/** Tombol hasil yang sedang ditunjuk sarung: { id, since } (id null = tidak ada). */
+let resultHover = { id: null, since: 0 };
 
 /**
  * Menyiapkan kamera, model, audio, dan renderer, lalu memulai loop.
  */
 async function init() {
-  const { audioContext, micSource } = await startCapture(videoEl);
-  landmarker = await initHandLandmarker();
+  const { stream, audioContext, micSource } = await startCapture(videoEl);
+  capture = { stream, audioContext };
+  // Model dan renderer dipakai lagi saat Mulai ditekan setelah Selesai.
+  landmarker ??= await initHandLandmarker();
   audio = createAudioEngine(audioContext, micSource);
-  renderer = await createRenderer(canvas);
+  renderer ??= await createRenderer(canvas);
+  // Kalibrasi tetap dipakai di permainan berikutnya.
+  const previousCalibration = game?.calibration;
   game = createGame();
+  if (previousCalibration) game.calibration = previousCalibration;
   // createGame mengasumsikan 640x480; sasaran harus ikut ukuran canvas asli.
   game.canvas = { width: canvas.width, height: canvas.height };
   recorder = createRecorder(canvas, getOutputStream(audio));
+  trackHands = createHandTracker(canvas.width, canvas.height);
+  hands = [];
+  tracked = [];
+  lastFrameStart = 0;
+  lastVideoTime = -1;
+  resultHover = { id: null, since: 0 };
   btnRecord.disabled = false;
   btnCalibrate.disabled = false;
+  running = true;
   requestAnimationFrame(loop);
+}
+
+/**
+ * Selesai: hentikan rekaman (video tetap bisa diunduh), matikan kamera dan mic,
+ * lalu kembali ke tampilan awal dengan tombol Mulai.
+ */
+async function stopGame() {
+  running = false;
+  calibration = null;
+  notice = null;
+  btnCalibrate.disabled = true;
+  btnRecord.disabled = true;
+  if (recordStartedAt !== null) await finishRecording();
+  btnRecord.disabled = true;
+  if (capture) stopCapture(capture.stream, capture.audioContext);
+  capture = null;
+  videoEl.srcObject = null;
+  // Canvas kosong memperlihatkan lagi petunjuk "Tekan Mulai" di belakangnya.
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  btnStart.textContent = 'Mulai';
+  btnStart.disabled = false;
+}
+
+/** Waktu sejak tombol hasil bisa dipilih (ms), atau null kalau belum/tidak ada. */
+function resultButtonsAge() {
+  const result = game?.roundResult;
+  if (!result?.shown) return null;
+  const age = result.elapsedMs - ROUND.RESULT_DELAY_MS - RESULT_BUTTONS_DELAY_MS;
+  return age >= 0 ? age : null;
+}
+
+/** Tombol hasil di titik (x, y) canvas, atau null. */
+function resultButtonAt(x, y) {
+  return getResultButtons(canvas.width, canvas.height).find(
+    (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h,
+  ) ?? null;
+}
+
+/** Menjalankan pilihan di layar hasil. */
+function chooseResult(id) {
+  resultHover = { id: null, since: 0 };
+  if (id === 'again') resetRound(game);
+  else if (id === 'quit') stopGame();
+}
+
+/**
+ * Sarung yang ditahan di tombol hasil selama RESULT_DWELL_MS memilih tombol itu.
+ * @param {DOMHighResTimeStamp} now
+ */
+function stepResultChoice(now) {
+  if (resultButtonsAge() === null) {
+    resultHover = { id: null, since: 0 };
+    return;
+  }
+  const target = tracked.map((hand) => resultButtonAt(hand.center.x, hand.center.y)).find(Boolean);
+  const id = target?.id ?? null;
+  if (id !== resultHover.id) resultHover = { id, since: now };
+  if (id && now - resultHover.since >= RESULT_DWELL_MS) chooseResult(id);
 }
 
 /**
@@ -112,6 +198,7 @@ async function init() {
  * @param {DOMHighResTimeStamp} now
  */
 function loop(now) {
+  if (!running) return;
   const frameStart = performance.now();
   const dt = lastFrameStart ? Math.min(frameStart - lastFrameStart, MAX_DT_MS) : 0;
   updateFps(frameStart);
@@ -128,6 +215,8 @@ function loop(now) {
   // Tendangan berhenti selama kalibrasi supaya pemain bisa menahan pose.
   if (calibration) stepCalibration(frameStart, isNewVideoFrame);
   else handleEvents(update(game, tracked, { rms: stats.rms }, dt));
+  stepResultChoice(frameStart);
+  if (!running) return;
 
   // Renderer video_fx belum ada (C5), sementara pakai drawPreview.
   if (renderer) drawScene(dt);
@@ -235,17 +324,12 @@ function handleEvents(events) {
     else if (type === EVENTS.GOAL) {
       playGoalSound(audio);
       if (renderer) triggerGoalShake(renderer);
-    }
+    } else if (type === EVENTS.ROUND_END) playRoundEndSound(audio, payload.won ? 'win' : 'lose');
   }
 }
 
-/**
- * Menggambar satu frame lewat video_fx, dari belakang ke depan.
- * @param {number} dt - waktu berlalu (ms)
- */
-function drawScene(dt) {
-  drawFrame(renderer, videoEl);
-  if (game.ball.active) drawBall(renderer, game.ball);
+/** Sarung di tiap tangan yang terlacak. */
+function drawGloves() {
   for (const hand of tracked) {
     drawGlove(renderer, {
       x: hand.center.x,
@@ -256,6 +340,16 @@ function drawScene(dt) {
       scale: (hand.size / GLOVE_REFERENCE_SIZE) * getGloveBoost(game),
     });
   }
+}
+
+/**
+ * Menggambar satu frame lewat video_fx, dari belakang ke depan.
+ * @param {number} dt - waktu berlalu (ms)
+ */
+function drawScene(dt) {
+  drawFrame(renderer, videoEl);
+  if (game.ball.active) drawBall(renderer, game.ball);
+  drawGloves();
   drawSaved(renderer, tracked.map((hand) => hand.center));
   drawParticles(renderer, dt);
   drawEffects(renderer);
@@ -276,7 +370,28 @@ function drawOverlay(now) {
     fps: stats.fps,
     latencyMs: stats.latencyMs,
     recordingMs: recordStartedAt === null ? null : now - recordStartedAt,
+    round: { winScore: ROUND.WIN_SCORE, maxConceded: ROUND.MAX_CONCEDED },
   });
+  const result = game.roundResult;
+  if (result?.shown) {
+    const shownMs = result.elapsedMs - ROUND.RESULT_DELAY_MS;
+    drawRoundResult(target, {
+      won: result.won,
+      score: result.score,
+      winScore: ROUND.WIN_SCORE,
+      saves: result.saves,
+      conceded: result.conceded,
+      maxConceded: ROUND.MAX_CONCEDED,
+      shownMs,
+      buttons: resultButtonsAge() === null ? null : {
+        shownMs: resultButtonsAge(),
+        hoverId: resultHover.id,
+        progress: resultHover.id ? (now - resultHover.since) / RESULT_DWELL_MS : 0,
+      },
+    });
+    // Sarung digambar lagi di atas layar hasil, supaya pemain bisa mengarahkannya ke tombol.
+    if (renderer) drawGloves();
+  }
   if (!showDebug) return;
   drawDebugPanel(target, {
     landmarks: hands,
@@ -319,15 +434,8 @@ function drawPreview() {
   }
 }
 
-/** Mulai/stop rekam; saat stop, link unduh diarahkan ke video baru. */
-btnRecord.addEventListener('click', async () => {
-  if (recorder.mediaRecorder.state === 'inactive') {
-    startRecording(recorder);
-    recordStartedAt = performance.now();
-    downloadLink.hidden = true;
-    btnRecord.textContent = 'Berhenti';
-    return;
-  }
+/** Menghentikan rekaman dan mengarahkan link unduh ke video baru. */
+async function finishRecording() {
   btnRecord.disabled = true;
   recordStartedAt = null;
   try {
@@ -338,6 +446,57 @@ btnRecord.addEventListener('click', async () => {
   }
   btnRecord.textContent = 'Rekam';
   btnRecord.disabled = false;
+}
+
+/** Mulai/stop rekam. */
+btnRecord.addEventListener('click', () => {
+  if (recorder.mediaRecorder.state !== 'inactive') {
+    finishRecording();
+    return;
+  }
+  startRecording(recorder);
+  recordStartedAt = performance.now();
+  downloadLink.hidden = true;
+  btnRecord.textContent = 'Berhenti';
+});
+
+/**
+ * Titik klik dalam piksel canvas. Canvas memakai object-fit: contain, jadi ada
+ * bingkai kosong di sisi yang lebih lebar dari 16:9.
+ * @param {MouseEvent} event
+ * @returns {{x: number, y: number}}
+ */
+function canvasPoint(event) {
+  const rect = canvas.getBoundingClientRect();
+  const scale = Math.min(rect.width / canvas.width, rect.height / canvas.height);
+  const offsetX = (rect.width - canvas.width * scale) / 2;
+  const offsetY = (rect.height - canvas.height * scale) / 2;
+  return {
+    x: (event.clientX - rect.left - offsetX) / scale,
+    y: (event.clientY - rect.top - offsetY) / scale,
+  };
+}
+
+canvas.addEventListener('click', (event) => {
+  if (!running || resultButtonsAge() === null) return;
+  const { x, y } = canvasPoint(event);
+  const button = resultButtonAt(x, y);
+  if (button) chooseResult(button.id);
+});
+
+canvas.addEventListener('mousemove', (event) => {
+  const { x, y } = canvasPoint(event);
+  const over = running && resultButtonsAge() !== null && resultButtonAt(x, y);
+  canvas.style.cursor = over ? 'pointer' : '';
+});
+
+document.addEventListener('keydown', (event) => {
+  if (!running || event.repeat || resultButtonsAge() === null) return;
+  const id = { Enter: 'again', Escape: 'quit' }[event.key];
+  if (!id) return;
+  // Enter jangan sampai juga menekan tombol halaman yang sedang fokus (mis. Rekam).
+  event.preventDefault();
+  chooseResult(id);
 });
 
 btnCalibrate.addEventListener('click', () => {
