@@ -122,6 +122,9 @@ How to update:
 
 ### Fixed
 
+- `2026-12-09 23:10 WIB` — The game view fits the window: the page is exactly one screen tall
+  and the game area takes the remaining space, so there is no more scrolling up and down
+  (64483d3, @Escavora)
 - `2026-12-09 23:06 WIB` — The catch "dug" sound is now audible on laptop speakers, with a
   short mid-range tap on top of the bass thump (87ef879, @ElfaNovianaa)
 - `2026-12-09 23:00 WIB` — Parry and catch are easier to land: the parry swipe speed is lower
