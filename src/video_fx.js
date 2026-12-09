@@ -758,12 +758,12 @@ function formatClock(ms) {
 }
 
 /**
- * Skor (atas tengah), FPS dan latensi (kiri bawah), timer REC (kanan atas),
- * dan tanda arah peluit. Hanya memakai renderer.ctx.
+ * Skor (atas tengah), FPS dan latensi (kiri bawah), dan timer REC (kanan atas).
+ * Arah peluit sengaja tidak digambar: pemain menebaknya dari bunyi peluit (stereo).
+ * Hanya memakai renderer.ctx.
  * @param {{ctx: CanvasRenderingContext2D}} renderer
  * @param {{score: number, saves: number, conceded: number, shoutsLeft: number,
- *   fps: number, latencyMs: number, recordingMs: number | null,
- *   whistleSide: 'left' | 'right' | null}} hud
+ *   fps: number, latencyMs: number, recordingMs: number | null}} hud
  */
 export function drawHud(renderer, hud) {
   const { ctx } = renderer;
@@ -790,7 +790,6 @@ export function drawHud(renderer, hud) {
   ctx.fillText(perf, 20, height - 24);
 
   if (hud.recordingMs !== null) drawRecBadge(ctx, hud.recordingMs, width, now, boardRight);
-  if (hud.whistleSide) drawWhistleCue(ctx, hud.whistleSide, width, height, now);
 
   ctx.restore();
 }
@@ -941,47 +940,6 @@ function drawRecBadge(ctx, recordingMs, width, now, boardRight) {
   ctx.font = display(22);
   ctx.letterSpacing = '0.5px';
   ctx.fillText(clock, left + 30 + labelWidth + 8, y + 26);
-}
-
-/**
- * Arah peluit: tiga chevron lime di tepi layar yang menyala bergantian ke arah luar,
- * dengan tulisan PELUIT DARI KIRI/KANAN di bawahnya.
- */
-function drawWhistleCue(ctx, side, width, height, now) {
-  const isLeft = side === 'left';
-  const dir = isLeft ? -1 : 1;
-  const cy = height * 0.45;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (let i = 0; i < 3; i++) {
-    // i = 0 paling luar; gelombang terang berjalan dari dalam ke tepi.
-    const cx = isLeft ? 26 + 20 * i : width - 26 - 20 * i;
-    const alpha = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(now / 110 + i * 1.2));
-    ctx.beginPath();
-    ctx.moveTo(cx - dir * 12, cy - 20);
-    ctx.lineTo(cx, cy);
-    ctx.lineTo(cx - dir * 12, cy + 20);
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = HUD_BG;
-    ctx.lineWidth = 10;
-    ctx.stroke();
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = HUD_ACCENT;
-    ctx.lineWidth = 5;
-    ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = isLeft ? 'left' : 'right';
-  ctx.font = display(22);
-  ctx.letterSpacing = '1px';
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = HUD_BG;
-  ctx.fillStyle = HUD_ACCENT;
-  const label = isLeft ? 'PELUIT DARI KIRI' : 'PELUIT DARI KANAN';
-  const lx = isLeft ? 14 : width - 14;
-  ctx.strokeText(label, lx, cy + 44);
-  ctx.fillText(label, lx, cy + 44);
 }
 
 /**

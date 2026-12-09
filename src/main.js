@@ -59,8 +59,6 @@ const CALIBRATION_STEP_MS = 2500;
 /** Sampel di awal tiap langkah dibuang, saat tangan masih ganti pose. */
 const CALIBRATION_SETTLE_MS = 700;
 const NOTICE_MS = 3000;
-/** Lama tanda "peluit dari kiri/kanan" tampil. */
-const WHISTLE_CUE_MS = 1000;
 
 /** Ukuran tangan (piksel canvas) yang menggambar sarung pada skala 1. */
 const GLOVE_REFERENCE_SIZE = 100;
@@ -91,8 +89,6 @@ let notice = null;
 let showDebug = false;
 /** Waktu mulai rekam (performance.now()), null kalau tidak merekam. */
 let recordStartedAt = null;
-/** Arah peluit di HUD: { side, until } atau null. */
-let whistleCue = null;
 
 /**
  * Menyiapkan kamera, model, audio, dan renderer, lalu memulai loop.
@@ -131,7 +127,7 @@ function loop(now) {
   stats.rms = getRms(audio.analyser);
   // Tendangan berhenti selama kalibrasi supaya pemain bisa menahan pose.
   if (calibration) stepCalibration(frameStart, isNewVideoFrame);
-  else handleEvents(update(game, tracked, { rms: stats.rms }, dt), frameStart);
+  else handleEvents(update(game, tracked, { rms: stats.rms }, dt));
 
   // Renderer video_fx belum ada (C5), sementara pakai drawPreview.
   if (renderer) drawScene(dt);
@@ -225,14 +221,11 @@ function drawNotice(now) {
 /**
  * Mengubah event game menjadi suara dan efek layar.
  * @param {ReturnType<typeof update>} events
- * @param {DOMHighResTimeStamp} now
  */
-function handleEvents(events, now) {
+function handleEvents(events) {
   for (const { type, payload } of events) {
-    if (type === EVENTS.WHISTLE) {
-      playWhistle(audio, payload.pan);
-      whistleCue = { side: payload.side, until: now + WHISTLE_CUE_MS };
-    } else if (type === EVENTS.CATCH) {
+    if (type === EVENTS.WHISTLE) playWhistle(audio, payload.pan);
+    else if (type === EVENTS.CATCH) {
       playCatchSound(audio);
       if (renderer) triggerSave(renderer, 'catch', payload);
     } else if (type === EVENTS.PARRY) {
@@ -283,7 +276,6 @@ function drawOverlay(now) {
     fps: stats.fps,
     latencyMs: stats.latencyMs,
     recordingMs: recordStartedAt === null ? null : now - recordStartedAt,
-    whistleSide: whistleCue && now < whistleCue.until ? whistleCue.side : null,
   });
   if (!showDebug) return;
   drawDebugPanel(target, {
