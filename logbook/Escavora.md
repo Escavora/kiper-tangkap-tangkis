@@ -74,9 +74,10 @@ Bagian: **A, Vision & Integrasi**
 - Dikerjakan:
   - Panel samping di layar lebar: pengingat gerakan yang menyala tiap gerakan
     berhasil, rekor, beruntun, dan catatan tendangan terakhir (5c2b04e)
-  - Latar ambient dari kamera yang diblur untuk mengisi sisi kiri-kanan (5c2b04e)
+  - Latar ambient dari kamera yang diblur untuk mengisi sisi kiri-kanan (5c2b04e),
+    lalu dihapus karena membuat FPS turun drastis (09656fe)
   - Padding kartu cara bermain diperlebar (a8fce17)
-  - Tes di localhost (layar 1920 px): panel, rekor, dan latar ambient tampil benar
+  - Tes di localhost (layar 1920 px): panel dan rekor tampil benar
 - Kendala:
   - Panel samping belum dites di layar sempit/HP dan saat main sungguhan dengan kamera
 - Rencana: tes panel samping di HP dan link Vercel, lalu lanjut diagram alur dan
