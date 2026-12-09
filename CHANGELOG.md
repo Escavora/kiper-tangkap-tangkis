@@ -27,6 +27,21 @@ How to update:
 
 ### Added
 
+- `2026-12-09 20:56 WIB` — Game screen now draws the mirrored webcam with goal posts,
+  crossbar, and net, left/right glove sprites that switch open and fist and follow the
+  hand, and a ball that shrinks toward the goal with a target ring in the hit zone
+  (368b824, @RomualdusHaryPrabowo)
+- `2026-12-09 20:56 WIB` — Grass particles when the ball is parried, plus net and screen
+  shake when a goal is conceded (368b824, 9304103, @RomualdusHaryPrabowo)
+- `2026-12-09 20:56 WIB` — Render test page (`tests/render_test.html`) to check the screen
+  without a webcam (368b824, @RomualdusHaryPrabowo)
+- `2026-12-09 20:54 WIB` — Catch (open palm then fist within 300 ms, or two hands
+  clamping the ball, +3) and parry (fast swipe through the ball, +1, ball deflects)
+  (5de4a4c, @RomualdusHaryPrabowo)
+- `2026-12-09 20:54 WIB` — Shout power-up: gloves grow for 2 s, max 3 per round
+  (5de4a4c, 9304103, @RomualdusHaryPrabowo)
+- `2026-12-09 20:51 WIB` — Separate left and right glove sprites for open and fist
+  (d608912, @RomualdusHaryPrabowo)
 - `2026-12-08 20:44 WIB` — Score bar with saves, goals conceded, and shouts left, plus
   FPS and latency, a recording timer, and a whistle side cue on the game screen
   (c43447e, @Escavora)
@@ -86,6 +101,8 @@ How to update:
 
 ### Changed
 
+- `2026-12-09 20:56 WIB` — Page restyled: rounded game frame, pill buttons with a highlighted
+  Mulai button, and a hint shown before the camera starts (44aa46b, @RomualdusHaryPrabowo)
 - `2026-12-08 20:22 WIB` — Game screen is now wide (16:9, 854×480) to match laptop
   webcams and grows to fit the window, with kicks spread across the full width
   (516be82, @Escavora)
