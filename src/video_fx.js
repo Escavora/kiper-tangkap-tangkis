@@ -706,26 +706,49 @@ const HUD_INK = '#0f1a14';
 const SHOUT_SLOTS = SHOUT.MAX_PER_ROUND;
 
 /**
- * Peran huruf di canvas: angka dan seruan memakai huruf papan skor (sama dengan judul
- * halaman, dimuat di css/style.css), label kecil memakai huruf sistem, data memakai mono.
+ * Semua teks canvas memakai satu huruf: huruf papan skor judul game. Label kecil dan data
+ * dibedakan lewat ukuran, jarak huruf, dan warna, bukan huruf lain.
  */
 const FONT_DISPLAY = "'Big Shoulders Display', system-ui, sans-serif";
-const FONT_LABEL = '700 12px system-ui, sans-serif';
-const FONT_DATA = '600 13px ui-monospace, Consolas, monospace';
 const display = (px) => `800 ${px}px ${FONT_DISPLAY}`;
+const FONT_LABEL = display(13);
+const FONT_DATA = display(15);
 
-/** Kotak gelap membulat di belakang teks HUD. */
+/** Panel HUD: latar gelap membulat dengan garis tepi, sama untuk semua kotak di canvas. */
 function fillBox(ctx, x, y, w, h, radius) {
   ctx.fillStyle = HUD_BG;
+  ctx.strokeStyle = HUD_BORDER;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.fill();
+  ctx.stroke();
+}
+
+/**
+ * Pesan di tengah layar (instruksi dan hasil kalibrasi) dalam panel HUD.
+ * @param {{ctx: CanvasRenderingContext2D}} renderer
+ * @param {string} text
+ */
+export function drawBanner(renderer, text) {
+  const { ctx } = renderer;
+  const { width, height } = ctx.canvas;
+  ctx.save();
+  ctx.font = display(24);
+  ctx.letterSpacing = '0.5px';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const boxWidth = ctx.measureText(text).width + 48;
+  fillBox(ctx, (width - boxWidth) / 2, height / 2 - 28, boxWidth, 56, 14);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(text, width / 2, height / 2 + 1);
+  ctx.restore();
 }
 
 /** Huruf label HUD: kecil, kapital, direnggangkan supaya tetap terbaca di atas video. */
 function setLabel(ctx) {
   ctx.font = FONT_LABEL;
-  ctx.letterSpacing = '1.5px';
+  ctx.letterSpacing = '1.2px';
 }
 
 /** @param {number} ms @returns {string} mm:ss */
@@ -757,7 +780,7 @@ export function drawHud(renderer, hud) {
 
   const boardRight = drawScoreboard(ctx, renderer, hud, width, now);
 
-  // FPS dan latensi: angka ukur, jadi huruf mono dan sengaja redup.
+  // FPS dan latensi: info teknis, sengaja kecil dan redup.
   ctx.textBaseline = 'middle';
   ctx.font = FONT_DATA;
   ctx.letterSpacing = '0px';
@@ -905,9 +928,6 @@ function drawRecBadge(ctx, recordingMs, width, now, boardRight) {
   const left = width - recWidth - 10;
   const y = left < boardRight + 8 ? 68 : 12;
   fillBox(ctx, left, y, recWidth, 36, 14);
-  ctx.strokeStyle = HUD_BORDER;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
   ctx.globalAlpha = 0.55 + 0.45 * Math.sin(now / 220);
   ctx.fillStyle = '#ff3b3b';
   ctx.beginPath();
@@ -990,7 +1010,7 @@ export function drawDebugPanel(renderer, debug) {
     }
   }
 
-  ctx.font = 'bold 14px sans-serif';
+  ctx.font = display(16);
   ctx.textBaseline = 'middle';
   ctx.strokeStyle = '#00e676';
   ctx.lineWidth = 2;
@@ -1014,7 +1034,8 @@ export function drawDebugPanel(renderer, debug) {
         `Cepat ${hand.speed.toFixed(2)} | ${((hand.angle * 180) / Math.PI).toFixed(0)}°`,
     ),
   ];
-  ctx.font = '14px ui-monospace, Consolas, monospace';
+  ctx.font = display(16);
+  ctx.letterSpacing = '0.5px';
   const panelWidth = Math.max(...rows.map((r) => ctx.measureText(r).width)) + 20;
   const top = 92;
   fillBox(ctx, 10, top, panelWidth, rows.length * 22 + 12, 8);

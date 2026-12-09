@@ -27,7 +27,10 @@ body {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  font-family: system-ui, sans-serif;
+  /* Satu huruf untuk seluruh game: huruf papan skor judul. */
+  font-family: 'Big Shoulders Display', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
   background: radial-gradient(ellipse at top, #1b3325 0%, var(--bg) 60%);
   color: var(--ink);
 }
@@ -44,8 +47,6 @@ body {
 
 .app__header h1 {
   margin: 0;
-  font-family: 'Big Shoulders Display', system-ui, sans-serif;
-  font-weight: 800;
   font-size: 2.25rem;
   line-height: 1;
   letter-spacing: 0.03em;
@@ -74,7 +75,9 @@ body {
   padding: 1rem;
   text-align: center;
   color: var(--muted);
-  font-size: 1.1rem;
+  font-size: 1.4rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 #webcam {
@@ -106,7 +109,10 @@ body {
   background: var(--panel);
   color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  /* Huruf ramping: sedikit lebih besar dan renggang supaya label tombol mudah dibaca. */
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: background 0.15s, transform 0.1s;
 }
@@ -153,7 +159,9 @@ body {
   border: 1px solid var(--accent);
   border-radius: 999px;
   color: var(--accent);
-  font-weight: 600;
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-decoration: none;
 }
 

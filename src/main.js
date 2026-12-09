@@ -26,6 +26,7 @@ import {
   drawSaved,
   drawEffects,
   drawHud,
+  drawBanner,
   drawDebugPanel,
   triggerGoalShake,
 } from './video_fx.js';
@@ -218,17 +219,7 @@ function drawNotice(now) {
   } else if (notice && now < notice.until) {
     text = notice.text;
   }
-  if (!text) return;
-
-  const { width, height } = canvas;
-  ctx.font = '600 18px system-ui, sans-serif';
-  const boxWidth = ctx.measureText(text).width + 32;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-  ctx.fillRect((width - boxWidth) / 2, height / 2 - 24, boxWidth, 48);
-  ctx.fillStyle = '#fff';
-  ctx.textAlign = 'center';
-  ctx.fillText(text, width / 2, height / 2 + 7);
-  ctx.textAlign = 'start';
+  if (text) drawBanner(renderer ?? { ctx }, text);
 }
 
 /**
