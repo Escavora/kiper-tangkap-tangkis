@@ -31,7 +31,7 @@ const SCREEN_SHAKE_MS = 600;
 const SCREEN_SHAKE_PX = 14;
 const NET_SHAKE_MS = 900;
 const NET_SHAKE_PX = 10;
-const NET_CELL_PX = 32;
+const NET_CELL_PX = 30;
 
 const GRASS_COLORS = ['#2e7d32', '#4caf50', '#66bb6a', '#7cb342', '#8bc34a'];
 const PARTICLE_GRAVITY = 900;
@@ -74,7 +74,29 @@ export async function createRenderer(canvas) {
   };
 }
 
-/** Tiang, mistar, dan jaring yang mengelilingi pemain; jaring bergetar saat kebobolan. */
+/** Bingkai gawang: jarak dari tepi layar (pecahan lebar/tinggi) dan sudut atas membulat. */
+const GOAL_FRAME = { sideInset: 0.053, topInset: 0.13, cornerRadius: 26, postWidth: 10 };
+
+/** Jalur bingkai terbuka di bawah: tiang kiri, mistar, tiang kanan. */
+function goalPath(ctx, width, height) {
+  const left = width * GOAL_FRAME.sideInset;
+  const right = width * (1 - GOAL_FRAME.sideInset);
+  const top = height * GOAL_FRAME.topInset;
+  const r = GOAL_FRAME.cornerRadius;
+  ctx.beginPath();
+  ctx.moveTo(left, height + 4);
+  ctx.lineTo(left, top + r);
+  ctx.arcTo(left, top, left + r, top, r);
+  ctx.lineTo(right - r, top);
+  ctx.arcTo(right, top, right, top + r, r);
+  ctx.lineTo(right, height + 4);
+  return { left, right, top };
+}
+
+/**
+ * Gawang di belakang pemain: tiang dan mistar putih menjorok dari tepi layar, jaring
+ * hanya di dalam bingkai. Jaring bergetar saat kebobolan.
+ */
 function drawGoal(renderer) {
   const { ctx } = renderer;
   const { width, height } = ctx.canvas;
@@ -83,31 +105,41 @@ function drawGoal(renderer) {
   const rowStep = 24;
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+  const { left, right, top } = goalPath(ctx, width, height);
+
+  // Jaring: selubung tipis + grid, dipotong ke bagian dalam bingkai.
+  ctx.save();
+  ctx.lineTo(left, height + 4);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.fillRect(left, top, right - left, height - top);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  for (let x = NET_CELL_PX; x < width; x += NET_CELL_PX) {
-    for (let y = 0; y <= height; y += rowStep) {
-      if (y === 0) ctx.moveTo(x + wave(y, x), y);
+  for (let x = left; x <= right; x += NET_CELL_PX) {
+    for (let y = top; y <= height; y += rowStep) {
+      if (y === top) ctx.moveTo(x + wave(y, x), y);
       else ctx.lineTo(x + wave(y, x), y);
     }
   }
-  for (let y = NET_CELL_PX; y < height; y += NET_CELL_PX) {
-    for (let x = 0; x <= width; x += rowStep) {
-      if (x === 0) ctx.moveTo(x, y + wave(x, y));
+  for (let y = top; y <= height; y += NET_CELL_PX) {
+    for (let x = left; x <= right; x += rowStep) {
+      if (x === left) ctx.moveTo(x, y + wave(x, y));
       else ctx.lineTo(x, y + wave(x, y));
     }
   }
   ctx.stroke();
+  ctx.restore();
 
-  ctx.fillStyle = '#f5f5f5';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-  ctx.shadowBlur = 6;
-  const post = 12;
-  const inset = 6;
-  ctx.fillRect(inset, inset, post, height - inset);
-  ctx.fillRect(width - inset - post, inset, post, height - inset);
-  ctx.fillRect(inset, inset, width - inset * 2, post);
+  // Tiang dan mistar: garis luar gelap lalu putih.
+  goalPath(ctx, width, height);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(15, 26, 20, 0.85)';
+  ctx.lineWidth = GOAL_FRAME.postWidth + 6;
+  ctx.stroke();
+  ctx.strokeStyle = '#f5f5f5';
+  ctx.lineWidth = GOAL_FRAME.postWidth;
+  ctx.stroke();
   ctx.restore();
 }
 
