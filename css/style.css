@@ -1,3 +1,13 @@
+:root {
+  --bg: #0f1a14;
+  --panel: #16281d;
+  --border: #2c4a37;
+  --ink: #f2f2f2;
+  --muted: #9bb3a3;
+  --accent: #d4ff3a;
+  --accent-ink: #0f1a14;
+}
+
 *,
 *::before,
 *::after {
@@ -6,9 +16,10 @@
 
 body {
   margin: 0;
+  min-height: 100vh;
   font-family: system-ui, sans-serif;
-  background: #0f1a14;
-  color: #f2f2f2;
+  background: radial-gradient(ellipse at top, #1b3325 0%, var(--bg) 60%);
+  color: var(--ink);
 }
 
 .app {
@@ -22,12 +33,32 @@ body {
 .app__header h1 {
   margin: 0;
   font-size: 1.5rem;
+  letter-spacing: 0.02em;
 }
 
 .stage {
   position: relative;
   /* Penuhi layar, sisakan ruang untuk judul dan tombol; rasio tetap 16:9. */
   width: min(100%, calc((100vh - 7.5rem) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #14301f 0%, #0c1c13 100%);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* Petunjuk sebelum kamera menyala; tertutup canvas begitu mulai menggambar. */
+.stage::before {
+  content: 'Tekan Mulai, lalu izinkan kamera dan mikrofon';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 1.1rem;
 }
 
 #webcam {
@@ -35,12 +66,94 @@ body {
 }
 
 #game-canvas {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
 }
 
 .controls {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0.5rem;
+}
+
+.controls button {
+  min-width: 6.5rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.controls button:hover:not(:disabled) {
+  background: #21402d;
+}
+
+.controls button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.controls button:focus-visible,
+.download:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Mulai jadi tombol utama. */
+#btn-start {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+#btn-start:hover:not(:disabled) {
+  background: #e4ff7a;
+}
+
+/* Debug menyala saat aktif. */
+#btn-debug[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: rgba(212, 255, 58, 0.15);
+  color: var(--accent);
+}
+
+.download {
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.download:hover {
+  background: rgba(212, 255, 58, 0.12);
+}
+
+.download[hidden] {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .app__header h1 {
+    font-size: 1.2rem;
+  }
+
+  .controls button {
+    min-width: 5rem;
+    padding: 0.5rem 0.8rem;
+  }
 }
