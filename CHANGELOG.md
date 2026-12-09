@@ -27,6 +27,9 @@ How to update:
 
 ### Added
 
+- `2026-12-09 21:32 WIB` — The player is cut out of the webcam and drawn in front of the
+  goal, so the posts and net appear behind the keeper; it switches itself off if it is too
+  slow or the model does not load (c9025e0, @RomualdusHaryPrabowo)
 - `2026-12-09 20:56 WIB` — Game screen now draws the mirrored webcam with goal posts,
   crossbar, and net, left/right glove sprites that switch open and fist and follow the
   hand, and a ball that shrinks toward the goal with a target ring in the hit zone
