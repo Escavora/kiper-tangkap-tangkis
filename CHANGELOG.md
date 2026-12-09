@@ -101,6 +101,9 @@ How to update:
 
 ### Changed
 
+- `2026-12-09 21:17 WIB` — Goal is now an inset frame (rounded posts and crossbar, open at
+  the bottom) with the net only inside it, matching the final screen design
+  (14fee97, @RomualdusHaryPrabowo)
 - `2026-12-09 20:56 WIB` — Page restyled: rounded game frame, pill buttons with a highlighted
   Mulai button, and a hint shown before the camera starts (44aa46b, @RomualdusHaryPrabowo)
 - `2026-12-08 20:22 WIB` — Game screen is now wide (16:9, 854×480) to match laptop
