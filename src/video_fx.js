@@ -14,9 +14,16 @@ const VISION_VERSION_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision
 const SEGMENTER_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
 
-/** Kalau pemotongan orang rata-rata lebih lambat dari ini (ms), dimatikan supaya FPS aman. */
-const PERSON_MAX_AVG_MS = 28;
-const PERSON_WARMUP_FRAMES = 20;
+/**
+ * Anggaran waktu pemotongan orang per frame kamera (ms). Kalau satu pemotongan lebih
+ * lambat, pemotongan dilakukan tiap beberapa frame saja (maks. PERSON_MAX_INTERVAL).
+ */
+const PERSON_BUDGET_MS = 12;
+const PERSON_MAX_INTERVAL = 4;
+/** Beberapa pemotongan pertama (model baru dikompilasi) tidak dihitung. */
+const PERSON_WARMUP_RUNS = 5;
+/** Kalau satu pemotongan rata-rata selambat ini, fitur dimatikan sama sekali. */
+const PERSON_GIVE_UP_MS = 150;
 /** Sumber yang bukan <video> (mis. canvas di halaman tes) dipotong paling sering sekali per ini. */
 const PERSON_NON_VIDEO_INTERVAL_MS = 1000;
 
@@ -120,8 +127,11 @@ async function createPersonCutout(width, height) {
       maskImage: null,
       lastTime: null,
       ready: false,
-      frames: 0,
+      runs: 0,
       avgMs: 0,
+      /** Potong tiap sekian frame kamera; pending menghitung frame yang dilewati. */
+      interval: 1,
+      pending: 0,
       /** Timestamp terakhir yang dikirim ke model (harus selalu naik) dan hitung gagal beruntun. */
       lastStamp: 0,
       failures: 0,
@@ -161,6 +171,10 @@ function updatePerson(renderer, videoEl) {
   if (isVideo && (videoEl.readyState < 2 || videoEl.currentTime === person.lastTime)) return;
   if (!isVideo && performance.now() - person.lastStamp < PERSON_NON_VIDEO_INTERVAL_MS && person.ready) return;
   person.lastTime = isVideo ? videoEl.currentTime : null;
+  // Kalau lambat, lewati sebagian frame; lapisan orang terakhir tetap dipakai.
+  person.pending += 1;
+  if (person.pending < person.interval && person.ready) return;
+  person.pending = 0;
 
   const { width, height } = renderer.ctx.canvas;
   const startedAt = performance.now();
@@ -184,6 +198,7 @@ function updatePerson(renderer, videoEl) {
   } catch (err) {
     // Gagal sesekali (mis. frame rusak) diabaikan; gagal terus-menerus mematikan fitur.
     person.failures += 1;
+    if (person.failures === 1) console.warn('Pemotongan orang gagal:', err);
     if (person.failures >= 5) {
       console.warn('Pemotongan orang gagal terus, dimatikan:', err);
       renderer.person = null;
@@ -191,11 +206,21 @@ function updatePerson(renderer, videoEl) {
     return;
   }
 
-  person.frames += 1;
-  person.avgMs = person.avgMs ? person.avgMs * 0.9 + (performance.now() - startedAt) * 0.1 : performance.now() - startedAt;
-  if (person.frames >= PERSON_WARMUP_FRAMES && person.avgMs > PERSON_MAX_AVG_MS) {
+  person.runs += 1;
+  if (person.runs <= PERSON_WARMUP_RUNS) return;
+  const cost = performance.now() - startedAt;
+  person.avgMs = person.avgMs ? person.avgMs * 0.9 + cost * 0.1 : cost;
+  if (person.avgMs > PERSON_GIVE_UP_MS) {
     console.warn(`Pemotongan orang terlalu lambat (${person.avgMs.toFixed(0)} ms), dimatikan.`);
     renderer.person = null;
+    return;
+  }
+  if (person.runs % 10 === 0) {
+    const wanted = Math.min(PERSON_MAX_INTERVAL, Math.max(1, Math.ceil(person.avgMs / PERSON_BUDGET_MS)));
+    if (wanted !== person.interval) {
+      console.info(`Pemotongan orang ${person.avgMs.toFixed(0)} ms, dipotong tiap ${wanted} frame kamera.`);
+      person.interval = wanted;
+    }
   }
 }
 
