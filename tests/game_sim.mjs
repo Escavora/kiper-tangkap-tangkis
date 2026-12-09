@@ -209,4 +209,24 @@ function gameInZone() {
   assert.equal(g.shoutsLeft, G.SHOUT.MAX_PER_ROUND);
 }
 
+// Ayunan sedang (0.15, di bawah ambang lama 0.25) sudah menepis, dan tanda "kena" menyala
+{
+  const g = gameInZone();
+  const ev = G.update(g, [hand(g.ball, 1.0, { vx: 0.15, vy: 0, speed: 0.15 })], { rms: 0 }, 16);
+  assert.equal(ev[0]?.type, G.EVENTS.PARRY, 'ayunan sedang menepis');
+  assert.equal(g.ball.touched, true);
+}
+// Tangan di tepi jangkauan (2x ukuran tangan) terhitung dekat; di luar itu tidak
+{
+  const g = gameInZone();
+  const edge = hand(g.ball, 1.0, { center: { x: g.ball.x + 100 * G.HAND_REACH, y: g.ball.y }, speed: 0 });
+  G.update(g, [edge], { rms: 0 }, 16);
+  assert.equal(g.ball.touched, true, 'di dalam jangkauan');
+  const out = hand(g.ball, 1.0, { center: { x: g.ball.x + 100 * G.HAND_REACH + 120, y: g.ball.y }, speed: 0 });
+  G.update(g, [out], { rms: 0 }, 16);
+  assert.equal(g.ball.touched, false, 'di luar jangkauan');
+}
+// Zona kena paling sedikit 350 ms pada tendangan tercepat
+assert.ok(G.BALL_FLIGHT_MS.min * (1 - 0.8) / 0.8 >= 350, 'zona kena cukup lama');
+
 console.log(`OK:${kicks.length} tendangan, ${whistles.length} peluit, ${goals.length} kebobolan, C3/C4 lulus`);

@@ -112,6 +112,8 @@ export async function createRenderer(canvas) {
  * @returns {Promise<object | null>}
  */
 async function createPersonCutout(width, height) {
+  // ?tanpaPotong di alamat halaman mematikan fitur ini, untuk membandingkan FPS dan rasa main.
+  if (new URLSearchParams(location.search).has('tanpaPotong')) return null;
   try {
     const vision = await FilesetResolver.forVisionTasks(`${VISION_VERSION_URL}/wasm`);
     const options = (delegate) => ({
@@ -387,8 +389,9 @@ export function drawBall(renderer, ball) {
 
   if (ball.inHitZone) {
     const radius = diameter * 0.75 + Math.sin(renderer.clock * 0.02) * 4;
-    ctx.strokeStyle = '#ff5252';
-    ctx.lineWidth = 4;
+    // Merah = bola di zona kena; hijau = tangan sudah dalam jangkauan, ayun atau genggam sekarang.
+    ctx.strokeStyle = ball.touched ? '#4cff7a' : '#ff5252';
+    ctx.lineWidth = ball.touched ? 6 : 4;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.moveTo(-radius - 10, 0);

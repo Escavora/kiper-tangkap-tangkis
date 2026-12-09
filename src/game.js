@@ -26,14 +26,16 @@ export const SHOUT = {
 };
 
 /** Jangkauan tangan = ukuran tangan × HAND_REACH + BALL_RADIUS_PX (piksel canvas). */
-export const HAND_REACH = 1.6;
+export const HAND_REACH = 2.0;
 export const BALL_RADIUS_PX = 24;
 
 /**
  * Kecepatan tangan (satuan ukuran tangan per frame kamera) yang dihitung ayunan.
- * Belum diukur di banyak orang; lihat angka "Cepat" di panel Debug lalu sesuaikan.
+ * Sengaja rendah: ayunan yang terlalu cepat membuat gambar tangan blur dan landmark
+ * hilang, jadi kecepatan tinggi tidak sempat terbaca. Lihat angka "Cepat" di panel
+ * Debug lalu sesuaikan.
  */
-export const PARRY_MIN_SPEED = 0.25;
+export const PARRY_MIN_SPEED = 0.12;
 
 /** Setelah ditepis, bola melayang menjauh selama DEFLECT_MS dengan kecepatan ini (piksel/detik). */
 export const DEFLECT_MS = 500;
@@ -53,9 +55,9 @@ export const TARGET_Y_RANGE = { min: 0.15, max: 0.75 };
 
 /**
  * Lama bola terbang (acak) dari jauh (startScale) sampai layar (skala 1).
- * Hit zone = seperempat terakhir, jadi min 1200 masih memberi 300 ms untuk bereaksi.
+ * Hit zone = seperempat terakhir, jadi min 1500 memberi ±375 ms untuk bereaksi.
  */
-export const BALL_FLIGHT_MS = { min: 1200, max: 2000 };
+export const BALL_FLIGHT_MS = { min: 1500, max: 2300 };
 
 /** Lintasan bola: mulai kecil dekat horizon (startY = pecahan tinggi canvas). */
 export const BALL_PATH = { startScale: 0.2, startY: 0.45 };
@@ -204,6 +206,8 @@ function checkSave(game, hands) {
   const near = hands.filter(
     (hand) => Math.hypot(hand.center.x - ball.x, hand.center.y - ball.y) <= handReach(game, hand),
   );
+  // Dipakai drawBall: cincin target berubah warna saat ada tangan dalam jangkauan.
+  ball.touched = near.length > 0;
   if (!near.length) return null;
 
   const open = (hand) => isHandOpen(game, hand.openness);
