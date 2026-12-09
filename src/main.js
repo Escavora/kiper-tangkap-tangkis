@@ -22,7 +22,9 @@ import {
   drawBall,
   drawGlove,
   drawParticles,
-  spawnParticles,
+  triggerSave,
+  drawSaved,
+  drawEffects,
   drawHud,
   drawDebugPanel,
   triggerGoalShake,
@@ -239,10 +241,12 @@ function handleEvents(events, now) {
     if (type === EVENTS.WHISTLE) {
       playWhistle(audio, payload.pan);
       whistleCue = { side: payload.side, until: now + WHISTLE_CUE_MS };
-    } else if (type === EVENTS.CATCH) playCatchSound(audio);
-    else if (type === EVENTS.PARRY) {
+    } else if (type === EVENTS.CATCH) {
+      playCatchSound(audio);
+      if (renderer) triggerSave(renderer, 'catch', payload);
+    } else if (type === EVENTS.PARRY) {
       playParrySound(audio);
-      if (renderer) spawnParticles(renderer, payload, payload);
+      if (renderer) triggerSave(renderer, 'parry', payload);
     } else if (type === EVENTS.SHOUT) enableEcho(audio, SHOUT.DURATION_MS);
     else if (type === EVENTS.GOAL) {
       playGoalSound(audio);
@@ -268,7 +272,9 @@ function drawScene(dt) {
       scale: (hand.size / GLOVE_REFERENCE_SIZE) * getGloveBoost(game),
     });
   }
+  drawSaved(renderer, tracked.map((hand) => hand.center));
   drawParticles(renderer, dt);
+  drawEffects(renderer);
 }
 
 /**

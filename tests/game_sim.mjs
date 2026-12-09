@@ -118,6 +118,8 @@ function gameInZone() {
   assert.deepEqual(G.update(g, [hand(g.ball, 1.0)], { rms: 0 }, 16), [], 'terbuka saja belum tangkap');
   const ev = G.update(g, [hand(g.ball, 0.2)], { rms: 0 }, 100);
   assert.equal(ev[0]?.type, G.EVENTS.CATCH);
+  assert.equal(ev[0].payload.points, G.SCORE.CATCH, 'poin untuk teks +3');
+  assert.equal(ev[0].payload.hands.length, 1, 'satu tangan yang menggenggam');
   assert.equal(g.score, G.SCORE.CATCH);
   assert.equal(g.saves, 1);
   assert.equal(g.phase, 'waiting', 'tendangan berikutnya terjadwal');
@@ -146,6 +148,7 @@ function gameInZone() {
   const right = hand(g.ball, 1.0, { center: { x: g.ball.x + 60, y: g.ball.y } });
   const ev = G.update(g, [left, right], { rms: 0 }, 16);
   assert.equal(ev[0]?.type, G.EVENTS.CATCH);
+  assert.equal(ev[0].payload.hands.length, 2, 'kedua tangan ikut animasi tangkap');
 }
 
 // Tangkis: tangan cepat melewati bola (+1), bola memantul searah ayunan
@@ -154,6 +157,8 @@ function gameInZone() {
   const ev = G.update(g, [hand(g.ball, 1.0, { vx: 0.5, vy: 0, speed: 0.5 })], { rms: 0 }, 16);
   assert.equal(ev[0]?.type, G.EVENTS.PARRY);
   assert.ok(ev[0].payload.vx > 0 && Math.abs(ev[0].payload.vy) < 1e-6, 'terpental ke kanan');
+  assert.equal(ev[0].payload.points, G.SCORE.PARRY, 'poin untuk teks +1');
+  assert.equal(ev[0].payload.hands.length, 1, 'tangan yang menepis');
   assert.equal(g.score, G.SCORE.PARRY);
   assert.equal(g.phase, 'deflect');
   const x0 = g.ball.x;

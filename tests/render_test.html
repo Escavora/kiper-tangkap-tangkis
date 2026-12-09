@@ -24,15 +24,16 @@
     <button id="two" aria-pressed="false">Dua tangan</button>
     <button id="shout" aria-pressed="false">Sarung teriak (×1.8)</button>
     <button id="ball">Bola di hit zone</button>
-    <button id="parry">Tangkis (partikel)</button>
+    <button id="catch">Tangkap (+3)</button>
+    <button id="parry">Tepis (+1)</button>
     <button id="goal">Kebobolan (getar)</button>
   </div>
 </main>
 
 <script type="module">
   import { createRenderer, drawFrame, drawBall, drawGlove, drawParticles, spawnParticles,
-           triggerGoalShake, drawHud } from '../src/video_fx.js';
-  import { SHOUT, BALL_PATH } from '../src/game.js';
+           triggerGoalShake, triggerSave, drawSaved, drawEffects, drawHud } from '../src/video_fx.js';
+  import { SHOUT, SCORE, DEFLECT_MS, DEFLECT_SPEED } from '../src/game.js';
 
   const canvas = document.getElementById('c');
   const { width, height } = canvas;
@@ -78,7 +79,26 @@
   bind('two', () => { state.two = !state.two; });
   bind('shout', () => { state.shout = !state.shout; });
   bind('ball', () => { state.ball = { x: width * 0.5, y: height * 0.5, scale: 0.9, inHitZone: true, active: true }; });
-  bind('parry', () => spawnParticles(renderer, { x: state.mouse.x, y: state.mouse.y }, { vx: 1, vy: -0.3 }));
+  const handPoints = () => {
+    const hands = [{ x: state.mouse.x, y: state.mouse.y }];
+    if (state.two) hands.push({ x: width - state.mouse.x, y: state.mouse.y });
+    return hands;
+  };
+  // Tangkap: bola di tengah tangan; dua tangan = bola diapit di antaranya.
+  bind('catch', () => {
+    const hands = handPoints();
+    const x = hands.reduce((s, h) => s + h.x, 0) / hands.length;
+    state.ball = null;
+    triggerSave(renderer, 'catch', { x, y: state.mouse.y - 30, scale: 0.9, points: SCORE.CATCH, hands });
+  });
+  // Tepis: bola di tangan pertama terpental ke kanan atas.
+  bind('parry', () => {
+    const [hand] = handPoints();
+    const len = Math.hypot(1, 0.3);
+    state.ball = { x: hand.x, y: hand.y, scale: 0.9, inHitZone: false, active: true,
+                   vx: (DEFLECT_SPEED * 1) / len, vy: (DEFLECT_SPEED * -0.3) / len, msLeft: DEFLECT_MS };
+    triggerSave(renderer, 'parry', { ...state.ball, points: SCORE.PARRY, hands: [hand] });
+  });
   bind('goal', () => triggerGoalShake(renderer));
   canvas.addEventListener('mousemove', (e) => {
     const r = canvas.getBoundingClientRect();
@@ -98,14 +118,22 @@
   function loop(now) {
     const dt = Math.min(now - last, 50); last = now;
     drawFrame(renderer, fakeVideo);
+    const ball = state.ball;
+    if (ball?.msLeft !== undefined) {
+      // Bola tepisan bergerak seperti phase 'deflect' di game.js.
+      ball.x += (ball.vx * dt) / 1000;
+      ball.y += (ball.vy * dt) / 1000;
+      if ((ball.msLeft -= dt) <= 0) state.ball = null;
+    }
     if (state.ball) drawBall(renderer, state.ball);
     const boost = state.shout ? SHOUT.REACH_BOOST : 1;
-    const hands = [{ x: state.mouse.x, y: state.mouse.y }];
-    if (state.two) hands.push({ x: width - state.mouse.x, y: state.mouse.y });
+    const hands = handPoints();
     for (const h of hands) {
       drawGlove(renderer, { x: h.x, y: h.y, angle: (h.x - width / 2) / 800, isOpen: state.pose === 'open', scale: 1.1 * boost });
     }
+    drawSaved(renderer, hands);
     drawParticles(renderer, dt);
+    drawEffects(renderer);
     drawHud(renderer, { score: 7, saves: 3, conceded: 1, shoutsLeft: 2, fps: 60, latencyMs: 12,
                         recordingMs: null, whistleSide: null });
     requestAnimationFrame(loop);

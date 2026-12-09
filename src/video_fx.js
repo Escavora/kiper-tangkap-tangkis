@@ -2,13 +2,13 @@
  * Render Canvas 2D: webcam, gawang (tiang, mistar, jaring), sarung dan bola,
  * partikel, HUD skor/FPS, guncangan layar, dan panel debug.
  *
- * Urutan gambar tiap frame (diatur main.js): drawFrame, drawBall, drawGlove,
- * drawParticles, lalu HUD. Guncangan layar dihitung di drawFrame dan dipakai
+ * Urutan gambar tiap frame (diatur main.js): drawFrame, drawBall, drawGlove, drawSaved,
+ * drawParticles, drawEffects, lalu HUD. Guncangan layar dihitung di drawFrame dan dipakai
  * semua fungsi gambar di bawah, jadi HUD tetap diam.
  */
 
 import { FilesetResolver, ImageSegmenter } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs';
-import { BALL_PATH } from './game.js';
+import { BALL_PATH, DEFLECT_MS } from './game.js';
 
 const VISION_VERSION_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3';
 const SEGMENTER_MODEL_URL =
@@ -65,7 +65,27 @@ const NET_SHAKE_PX = 10;
 const NET_CELL_PX = 30;
 
 const GRASS_COLORS = ['#2e7d32', '#4caf50', '#66bb6a', '#7cb342', '#8bc34a'];
+const SPARK_COLORS = ['#ffffff', '#fff59d', '#ffd54f', '#d4ff3a'];
 const PARTICLE_GRAVITY = 900;
+
+/** Lama tiap bagian efek penyelamatan (ms). */
+const SAVE_FX = {
+  /** Bola tertangkap menempel di sarung selama ini, lalu hilang. */
+  caughtMs: 650,
+  /** Waktu bola tertarik masuk ke sarung. */
+  snapMs: 110,
+  /** Sarung yang kena membesar sebentar; bola tertangkap ikut memipih. */
+  pulseMs: 260,
+  ringMs: 420,
+  popupMs: 1100,
+  shakeMs: 180,
+};
+/** Titik efek mengikuti tangan terlacak terdekat dalam jarak ini (piksel). */
+const FOLLOW_PX = 160;
+const CATCH_COLOR = '#d4ff3a';
+const PARRY_COLOR = '#7fdcff';
+
+const easeOut = (t) => 1 - (1 - t) ** 3;
 
 /** @param {URL} url @returns {Promise<HTMLImageElement | null>} null kalau gagal dimuat */
 function loadImage(url) {
@@ -97,6 +117,10 @@ export async function createRenderer(canvas) {
     sprites: Object.fromEntries(entries),
     person: await createPersonCutout(canvas.width, canvas.height),
     particles: [],
+    /** Penyelamatan terakhir (lihat triggerSave), gelombang, dan teks poin. */
+    save: null,
+    rings: [],
+    popups: [],
     shakeMs: 0,
     netMs: 0,
     shakeX: 0,
@@ -352,7 +376,7 @@ export function drawGlove(renderer, glove) {
   const key = `glove${glove.isOpen ? 'Open' : 'Fist'}${isLeft ? 'Left' : 'Right'}`;
   const sprite = sprites[key];
   const fit = GLOVE_FIT[glove.isOpen ? 'open' : 'fist'];
-  const height = fit.heightInSize * HAND_SIZE_PER_SCALE * glove.scale * GLOVE_PADDING;
+  const height = fit.heightInSize * HAND_SIZE_PER_SCALE * glove.scale * GLOVE_PADDING * glovePulse(renderer, glove);
 
   ctx.save();
   ctx.translate(renderer.shakeX + glove.x, renderer.shakeY + glove.y);
@@ -381,10 +405,31 @@ export function drawGlove(renderer, glove) {
  */
 export function drawBall(renderer, ball) {
   const { ctx, sprites } = renderer;
-  const progress = clamp01((ball.scale - BALL_PATH.startScale) / (1 - BALL_PATH.startScale));
-  const diameter = BALL_NEAR_PX + (BALL_FAR_PX - BALL_NEAR_PX) * progress;
+  const diameter = ballDiameter(ball.scale);
+  const { save } = renderer;
+  const deflectAge = save?.type === 'parry' ? renderer.clock - save.born : Infinity;
+  const deflecting = deflectAge < DEFLECT_MS;
+
+  if (deflecting) {
+    // Jejak bola yang ditepis: salinan bayangan di posisi beberapa frame terakhir.
+    save.trail.push({ x: ball.x, y: ball.y });
+    if (save.trail.length > 7) save.trail.shift();
+    ctx.save();
+    ctx.translate(renderer.shakeX, renderer.shakeY);
+    ctx.fillStyle = '#fff';
+    save.trail.forEach((p, i) => {
+      const k = i / save.trail.length;
+      ctx.globalAlpha = 0.05 + 0.3 * k;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, (diameter / 2) * (0.55 + 0.4 * k), 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
 
   ctx.save();
+  // Bola tepisan memudar di akhir pantulan, bukan hilang mendadak.
+  if (deflecting) ctx.globalAlpha = clamp01((DEFLECT_MS - deflectAge) / 160);
   ctx.translate(renderer.shakeX + ball.x, renderer.shakeY + ball.y);
 
   if (ball.inHitZone) {
@@ -405,7 +450,20 @@ export function drawBall(renderer, ball) {
     ctx.stroke();
   }
 
-  ctx.rotate(renderer.clock * 0.006);
+  // Setelah ditepis, bola berputar jauh lebih cepat.
+  ctx.rotate(renderer.clock * 0.006 + (deflecting ? deflectAge * 0.03 : 0));
+  drawBallSprite(ctx, sprites, diameter);
+  ctx.restore();
+}
+
+/** Diameter bola (piksel) untuk skala kedekatan `scale` (lihat drawBall). */
+function ballDiameter(scale) {
+  const progress = clamp01((scale - BALL_PATH.startScale) / (1 - BALL_PATH.startScale));
+  return BALL_NEAR_PX + (BALL_FAR_PX - BALL_NEAR_PX) * progress;
+}
+
+/** Sprite bola berpusat di (0, 0); lingkaran putih kalau sprite tidak ada. */
+function drawBallSprite(ctx, sprites, diameter) {
   if (sprites.ball) {
     const height = diameter * (sprites.ball.height / sprites.ball.width);
     ctx.drawImage(sprites.ball, -diameter / 2, -height / 2, diameter, height);
@@ -415,19 +473,168 @@ export function drawBall(renderer, ball) {
     ctx.arc(0, 0, diameter / 2, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+const midpoint = (points) => ({
+  x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+  y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+});
+
+/**
+ * Efek saat bola diselamatkan: teks "DITANGKAP!"/"DITEPIS!" dengan poinnya, gelombang di
+ * titik kena, percikan, getar kecil, lalu animasi bola dan sarung (drawSaved, drawGlove).
+ * @param {object} renderer
+ * @param {'catch' | 'parry'} type
+ * @param {{x: number, y: number, scale: number, points: number,
+ *   hands: Array<{x: number, y: number}>, vx?: number, vy?: number}} save - payload event game.js
+ */
+export function triggerSave(renderer, type, save) {
+  const isCatch = type === 'catch';
+  const born = renderer.clock;
+  const hands = save.hands.length ? save.hands.map((p) => ({ ...p })) : [{ x: save.x, y: save.y }];
+  renderer.save = { type, born, x: save.x, y: save.y, diameter: ballDiameter(save.scale), hands, trail: [] };
+
+  const color = isCatch ? CATCH_COLOR : PARRY_COLOR;
+  // Tangkap: gelombang di tiap sarung yang memegang; tepis: di titik benturan dengan bola.
+  for (const p of isCatch ? hands : [save]) renderer.rings.push({ x: p.x, y: p.y, born, color });
+
+  const anchor = isCatch ? midpoint(hands) : save;
+  const { width, height } = renderer.ctx.canvas;
+  renderer.popups.push({
+    // Dijaga di dalam layar dan di bawah bar skor.
+    x: Math.min(width - 130, Math.max(130, anchor.x)),
+    // Di atas ujung jari sarung (±120 px di atas telapak untuk tangan seukuran rata-rata).
+    y: Math.min(height - 70, Math.max(120, anchor.y - 120)),
+    born,
+    text: isCatch ? 'DITANGKAP!' : 'DITEPIS!',
+    points: `+${save.points}`,
+    color,
+  });
+
+  renderer.shakeMs = Math.max(renderer.shakeMs, SAVE_FX.shakeMs);
+  if (isCatch) spawnParticles(renderer, anchor, { vx: 0, vy: -1 }, SPARK_COLORS, Math.PI * 2);
+  else spawnParticles(renderer, save, save);
+}
+
+/** Pengali ukuran sarung: membesar sebentar kalau sarung ini yang baru menyelamatkan. */
+function glovePulse(renderer, glove) {
+  const { save } = renderer;
+  if (!save) return 1;
+  const age = renderer.clock - save.born;
+  if (age > SAVE_FX.pulseMs) return 1;
+  const hit = save.hands.some((p) => Math.hypot(p.x - glove.x, p.y - glove.y) < 40);
+  return hit ? 1 + 0.2 * Math.sin((age / SAVE_FX.pulseMs) * Math.PI) : 1;
+}
+
+/**
+ * Mengikutkan titik tangan penyelamatan terakhir ke tangan terlacak terdekat, lalu
+ * menggambar bola tertangkap: tertarik ke sarung (atau ke tengah dua sarung), memipih
+ * sesaat, ikut bergerak bersama tangan, lalu memudar. Dipanggil setelah drawGlove: sarung
+ * lebih besar dari bola, jadi bola di belakangnya tidak terlihat.
+ * @param {object} renderer
+ * @param {Array<{x: number, y: number}>} handCenters - pusat telapak terlacak frame ini
+ */
+export function drawSaved(renderer, handCenters) {
+  const { ctx, sprites, save } = renderer;
+  if (!save) return;
+  const age = renderer.clock - save.born;
+  if (age > Math.max(SAVE_FX.caughtMs, DEFLECT_MS)) {
+    renderer.save = null;
+    return;
+  }
+  for (const p of save.hands) {
+    let best = null;
+    let bestDist = FOLLOW_PX;
+    for (const c of handCenters) {
+      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      if (d <= bestDist) [best, bestDist] = [c, d];
+    }
+    if (best) Object.assign(p, { x: best.x, y: best.y });
+  }
+  if (save.type !== 'catch' || age > SAVE_FX.caughtMs) return;
+
+  const target = midpoint(save.hands);
+  const snap = easeOut(clamp01(age / SAVE_FX.snapMs));
+  const squash = Math.sin(clamp01(age / SAVE_FX.pulseMs) * Math.PI) * 0.25;
+  // Dua tangan menekan bola dari samping; satu tangan menelan bola ke telapak.
+  const [sx, sy] = save.hands.length >= 2 ? [1 - squash, 1 + squash * 0.5] : [1 - squash * 0.6, 1 - squash * 0.6];
+  const shrink = 1 - 0.15 * clamp01(age / SAVE_FX.caughtMs);
+
+  ctx.save();
+  ctx.globalAlpha = clamp01((SAVE_FX.caughtMs - age) / (SAVE_FX.caughtMs * 0.35));
+  ctx.translate(
+    renderer.shakeX + save.x + (target.x - save.x) * snap,
+    renderer.shakeY + save.y + (target.y - save.y) * snap,
+  );
+  ctx.scale(sx * shrink, sy * shrink);
+  drawBallSprite(ctx, sprites, save.diameter);
   ctx.restore();
 }
 
 /**
- * Memunculkan partikel rumput di suatu posisi (saat tangkis), menyebar searah `direction`.
+ * Gelombang di titik kena dan teks poin yang melayang naik. Dipanggil setelah
+ * drawParticles (yang memajukan jam animasi), di atas sarung.
+ * @param {object} renderer
+ */
+export function drawEffects(renderer) {
+  const { ctx, clock } = renderer;
+  renderer.rings = renderer.rings.filter((r) => clock - r.born < SAVE_FX.ringMs);
+  renderer.popups = renderer.popups.filter((p) => clock - p.born < SAVE_FX.popupMs);
+
+  ctx.save();
+  ctx.translate(renderer.shakeX, renderer.shakeY);
+  for (const r of renderer.rings) {
+    const t = (clock - r.born) / SAVE_FX.ringMs;
+    ctx.globalAlpha = 1 - t;
+    ctx.strokeStyle = r.color;
+    ctx.lineWidth = 9 * (1 - t) + 1;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, 20 + 75 * easeOut(t), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = HUD_BG;
+  for (const p of renderer.popups) {
+    const age = clock - p.born;
+    const t = age / SAVE_FX.popupMs;
+    // Muncul membesar melewati ukuran asli lalu mengendap, naik pelan, memudar di akhir.
+    const pop = age < 140 ? 0.6 + 0.6 * (age / 140) : 1.2 - 0.2 * clamp01((age - 140) / 120);
+    ctx.globalAlpha = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
+    ctx.save();
+    ctx.translate(p.x, p.y - 45 * easeOut(t));
+    ctx.scale(pop, pop);
+    ctx.lineWidth = 7;
+    ctx.font = 'bold 32px sans-serif';
+    ctx.strokeText(p.text, 0, 0);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(p.text, 0, 0);
+    ctx.font = 'bold 40px sans-serif';
+    ctx.strokeText(p.points, 0, 40);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.points, 0, 40);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/**
+ * Memunculkan partikel di suatu posisi, menyebar searah `direction` selebar `spread`
+ * radian. Bawaannya rumput (tangkis); tangkap memakai percikan kilau ke segala arah.
  * @param {object} renderer
  * @param {{x: number, y: number}} origin
  * @param {{vx: number, vy: number}} direction
+ * @param {string[]} [colors]
+ * @param {number} [spread]
  */
-export function spawnParticles(renderer, origin, direction) {
+export function spawnParticles(renderer, origin, direction, colors = GRASS_COLORS, spread = 1.6) {
   const base = Math.atan2(direction.vy, direction.vx);
   for (let i = 0; i < 28; i++) {
-    const angle = base + (Math.random() - 0.5) * 1.6;
+    const angle = base + (Math.random() - 0.5) * spread;
     const speed = 150 + Math.random() * 350;
     renderer.particles.push({
       x: origin.x,
@@ -439,7 +646,7 @@ export function spawnParticles(renderer, origin, direction) {
       size: 4 + Math.random() * 5,
       rotation: Math.random() * Math.PI,
       spin: (Math.random() - 0.5) * 12,
-      color: GRASS_COLORS[Math.floor(Math.random() * GRASS_COLORS.length)],
+      color: colors[Math.floor(Math.random() * colors.length)],
     });
   }
 }

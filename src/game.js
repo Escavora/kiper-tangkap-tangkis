@@ -220,12 +220,15 @@ function checkSave(game, hands) {
     game.lastOpenNearMs !== null &&
     game.clockMs - game.lastOpenNearMs <= CATCH_WINDOW_MS;
 
-  const origin = { x: ball.x, y: ball.y };
+  // payload dipakai renderer: posisi bola, poin, dan pusat tangan yang kena (untuk animasi).
+  const origin = { x: ball.x, y: ball.y, scale: ball.scale };
+  const centers = (list) => list.map((hand) => ({ ...hand.center }));
   if (clamped || gripped) {
     game.score += SCORE.CATCH;
     game.saves += 1;
     scheduleKick(game, game.canvas.width, game.canvas.height);
-    return { type: EVENTS.CATCH, payload: origin };
+    const holders = clamped ? near : near.filter((hand) => !open(hand));
+    return { type: EVENTS.CATCH, payload: { ...origin, points: SCORE.CATCH, hands: centers(holders) } };
   }
 
   const fastest = near.reduce((a, b) => (b.speed > a.speed ? b : a));
@@ -247,7 +250,8 @@ function checkSave(game, hands) {
   game.phase = 'deflect';
   game.deflect = { vx, vy, msLeft: DEFLECT_MS };
   ball.inHitZone = false;
-  return { type: EVENTS.PARRY, payload: { ...origin, vx, vy } };
+  const hitters = near.filter((hand) => hand.speed >= PARRY_MIN_SPEED);
+  return { type: EVENTS.PARRY, payload: { ...origin, vx, vy, points: SCORE.PARRY, hands: centers(hitters) } };
 }
 
 /**
