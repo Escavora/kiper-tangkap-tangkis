@@ -51,6 +51,14 @@ Bagian: **A, Vision & Integrasi**
   - A6: skor, selamat/kebobolan, sisa teriak, FPS, latensi, waktu rekam, petunjuk
     peluit, dan panel Debug (#8, c43447e)
   - Tes A6 di localhost: HUD, panel Debug, dan kalibrasi berjalan
+  - Tampilan game pas satu layar tanpa perlu scroll (64483d3)
+  - Teks "Ditangkap"/"Ditepis" dengan poin +3/+1, serta animasi tangkap dan tepis
+    untuk satu maupun dua tangan (db1e902)
+  - HUD dirombak jadi papan skor stadion dengan font Big Shoulders Display
+    (a048054, bbb5bf0, e714806)
+  - Satu font judul dipakai di seluruh game, termasuk HUD dan tombol (3af13c3)
+  - Tes di localhost (desktop dan HP): papan skor tidak lagi menimpa tanda REC,
+    bola yang ditangkap tampil di depan sarung tangan
 - Kendala:
   - Ambang ayunan cepat untuk tangkis belum bisa dipatok, angka kecepatan berganti
     terlalu cepat untuk dibaca puncaknya
@@ -59,3 +67,16 @@ Bagian: **A, Vision & Integrasi**
   - Skor dan jumlah selamat masih 0 karena deteksi tangkap/tangkis (C3) belum jadi
 - Rencana: tes A5 dan A6 di link Vercel bersama 1 teman, lalu lanjut diagram alur
   dan laporan bab Vision (#9)
+
+## Minggu 4 (10 Des – 16 Des)
+
+- Dikerjakan:
+  - Panel samping di layar lebar: pengingat gerakan yang menyala tiap gerakan
+    berhasil, rekor, beruntun, dan catatan tendangan terakhir (5c2b04e)
+  - Latar ambient dari kamera yang diblur untuk mengisi sisi kiri-kanan (5c2b04e)
+  - Padding kartu cara bermain diperlebar (a8fce17)
+  - Tes di localhost (layar 1920 px): panel, rekor, dan latar ambient tampil benar
+- Kendala:
+  - Panel samping belum dites di layar sempit/HP dan saat main sungguhan dengan kamera
+- Rencana: tes panel samping di HP dan link Vercel, lalu lanjut diagram alur dan
+  laporan bab Vision (#9)
