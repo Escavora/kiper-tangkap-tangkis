@@ -1,5 +1,5 @@
 /**
- * Deteksi teriakan dan efek suara (gema, peluit, "dug"/"plak").
+ * Deteksi teriakan dan efek suara (gema, peluit, "dug"/"plak", menang/kalah).
  * Semua suara dicampur ke satu jalur untuk speaker dan rekaman.
  */
 
@@ -58,6 +58,24 @@ const GOAL_MAX_S = 3;
 const GOAL_DUCK_S = 0.3;
 
 /**
+ * Bunyi akhir ronde (CC0, diubah ke MP3):
+ * - menang: "8-Bit Level Complete" oleh Qvantor,
+ *   https://freesound.org/people/Qvantor/sounds/878321/
+ * - kalah: "8-bit Game Over Sound/Tune" oleh EVRetro,
+ *   https://freesound.org/people/EVRetro/sounds/533034/
+ */
+const ROUND_END_SOUND_URLS = {
+  win: new URL('../assets/audio/menang.mp3', import.meta.url),
+  lose: new URL('../assets/audio/kalah.mp3', import.meta.url),
+};
+
+/** Penguat per file, supaya keduanya sama keras (puncak asli: menang 0,22, kalah 0,45). */
+const ROUND_END_GAIN = { win: 2, lose: 1 };
+
+/** Jingle menang (2,3 dtk) diputar dua kali supaya sepanjang game over (4,8 dtk). */
+const ROUND_END_REPEAT = { win: 2, lose: 1 };
+
+/**
  * Menyusun jalur audio: analyser untuk mic, mixer utama, dan jalur rekaman.
  *
  *   mic → analyser                       (hanya dianalisis)
@@ -103,9 +121,11 @@ export function createAudioEngine(audioContext, micSource) {
     shout: { active: false, lastAt: -Infinity },
     goalBuffer: null,
     goalPlaying: null,
+    roundEndBuffers: { win: null, lose: null },
   };
   // Dimuat di belakang; selesai jauh sebelum gol pertama.
   engine.goalReady = loadGoalSound(engine);
+  engine.roundEndReady = loadRoundEndSounds(engine);
   return engine;
 }
 
@@ -282,6 +302,33 @@ export function playGoalSound(engine) {
 }
 
 /**
+ * Bunyi akhir ronde: jingle menang atau game over.
+ * Sorak gol yang masih bunyi diredam dulu supaya tidak tumpuk.
+ * Kalau file belum termuat (atau gagal dimuat), tidak ada bunyi.
+ * @param {object} engine
+ * @param {'win' | 'lose'} result
+ */
+export function playRoundEndSound(engine, result) {
+  const { ctx } = engine;
+  const buffer = engine.roundEndBuffers[result];
+  if (!buffer) return;
+  fadeOutGoalSound(engine, GOAL_DUCK_S);
+
+  const gain = ctx.createGain();
+  gain.gain.value = ROUND_END_GAIN[result];
+  gain.connect(engine.master);
+
+  // Diulang tepat di ujung putaran sebelumnya, jadi tidak ada jeda.
+  const t = ctx.currentTime;
+  for (let i = 0; i < ROUND_END_REPEAT[result]; i++) {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(gain);
+    source.start(t + i * buffer.duration);
+  }
+}
+
+/**
  * Meredam sorak gol yang sedang bunyi (kalau ada) sampai diam.
  * @param {object} engine
  * @param {number} seconds - lama peredaman
@@ -353,6 +400,28 @@ async function loadGoalSound(engine) {
     console.warn(`Sorak gol gagal dimuat (${GOAL_SOUND_URL}):`, err);
     return false;
   }
+}
+
+/**
+ * Memuat jingle menang dan kalah ke engine.roundEndBuffers.
+ * @param {object} engine
+ * @returns {Promise<boolean>} true kalau keduanya termuat
+ */
+async function loadRoundEndSounds(engine) {
+  const results = await Promise.all(
+    Object.entries(ROUND_END_SOUND_URLS).map(async ([result, url]) => {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        engine.roundEndBuffers[result] = await engine.ctx.decodeAudioData(await response.arrayBuffer());
+        return true;
+      } catch (err) {
+        console.warn(`Bunyi ${result} gagal dimuat (${url}):`, err);
+        return false;
+      }
+    }),
+  );
+  return results.every(Boolean);
 }
 
 /**

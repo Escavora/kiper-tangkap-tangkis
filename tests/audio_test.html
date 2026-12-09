@@ -120,6 +120,15 @@
   </section>
 
   <section>
+    <h2>6b. Bunyi akhir ronde (menang/kalah)</h2>
+    <div class="row">
+      <button id="btn-win" disabled>Menang <kbd>M</kbd></button>
+      <button id="btn-lose" disabled>Kalah <kbd>K</kbd></button>
+      <span id="round-end-status" class="mono">Belum dimuat</span>
+    </div>
+  </section>
+
+  <section>
     <h2>7. B6: Rekam canvas + suara jadi .webm</h2>
     <p class="sub">Canvas ini pengganti layar game. Selama merekam, bunyikan efek di atas (C, P, W, G, E),
       lalu putar hasilnya di bawah untuk cek gambar dan suaranya.</p>
@@ -198,8 +207,16 @@ $('btn-start').onclick = async () => {
     $('status').textContent = `Jalan (sample rate ${ctx.sampleRate} Hz)`;
     log('Engine siap. Coba bicara dan teriak.', 'okc');
     for (const id of ['btn-measure', 'btn-catch', 'btn-parry', 'btn-spam', 'btn-echo',
-      'btn-whistle-l', 'btn-whistle-c', 'btn-whistle-r', 'btn-whistle-rand', 'btn-goal', 'btn-record']) $(id).disabled = false;
+      'btn-whistle-l', 'btn-whistle-c', 'btn-whistle-r', 'btn-whistle-rand', 'btn-goal', 'btn-win', 'btn-lose', 'btn-record']) $(id).disabled = false;
     $('goal-status').textContent = 'Memuat...';
+    $('round-end-status').textContent = 'Memuat...';
+    engine.roundEndReady?.then((ok) => {
+      const { win, lose } = engine.roundEndBuffers;
+      $('round-end-status').textContent = ok
+        ? `Siap (menang ${win.duration.toFixed(2)} dtk, kalah ${lose.duration.toFixed(2)} dtk)`
+        : 'Gagal dimuat, lihat Console';
+      log(ok ? 'Bunyi menang/kalah termuat' : 'Bunyi menang/kalah gagal dimuat', ok ? 'okc' : 'err');
+    });
     engine.goalReady?.then((ok) => {
       $('goal-status').textContent = ok
         ? `Siap (${engine.goalBuffer.duration.toFixed(2)} detik)` : 'Gagal dimuat, lihat Console';
@@ -295,6 +312,10 @@ $('btn-whistle-rand').onclick = () => whistle(Math.random() * 2 - 1);
 const goal = () => { call('playGoalSound', engine); log('playGoalSound()'); };
 $('btn-goal').onclick = goal;
 
+const roundEnd = (result) => { call('playRoundEndSound', engine, result); log(`playRoundEndSound('${result}')`); };
+$('btn-win').onclick = () => roundEnd('win');
+$('btn-lose').onclick = () => roundEnd('lose');
+
 /** Bola yang memantul, supaya terlihat apakah video rekaman patah-patah. */
 const recCtx = $('rec-canvas').getContext('2d');
 function drawRecCanvas(now) {
@@ -359,6 +380,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'e') echo();
   if (e.key.toLowerCase() === 'w') $('btn-whistle-rand').click();
   if (e.key.toLowerCase() === 'g') goal();
+  if (e.key.toLowerCase() === 'm') roundEnd('win');
+  if (e.key.toLowerCase() === 'k') roundEnd('lose');
   if (e.key.toLowerCase() === 'r') $('btn-record').click();
 });
 </script>
