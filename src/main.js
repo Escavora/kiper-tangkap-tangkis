@@ -16,6 +16,7 @@ import {
   playRoundEndSound,
   getOutputStream,
 } from './audio_fx.js';
+import { createSidePanels } from './side_panels.js';
 import { createRecorder, startRecording, stopRecording, createDownloadLink } from './recorder.js';
 import {
   createRenderer,
@@ -56,6 +57,11 @@ const btnCalibrate = document.getElementById('btn-calibrate');
 const btnDebug = document.getElementById('btn-debug');
 const downloadLink = document.getElementById('download-link');
 const howTo = document.getElementById('how-to');
+const sides = createSidePanels({
+  stage: document.querySelector('.stage'),
+  canvas,
+  ambient: document.getElementById('ambient'),
+});
 
 /** Urutan pose kalibrasi. */
 const CALIBRATION_STEPS = [
@@ -134,6 +140,7 @@ async function init() {
   btnRecord.disabled = false;
   btnCalibrate.disabled = false;
   howTo.hidden = true;
+  sides.reset();
   running = true;
   requestAnimationFrame(loop);
 }
@@ -177,7 +184,10 @@ function resultButtonAt(x, y) {
 /** Menjalankan pilihan di layar hasil. */
 function chooseResult(id) {
   resultHover = { id: null, since: 0 };
-  if (id === 'again') resetRound(game);
+  if (id === 'again') {
+    resetRound(game);
+    sides.reset();
+  }
   else if (id === 'quit') stopGame();
 }
 
@@ -226,6 +236,7 @@ function loop(now) {
   else drawPreview();
   drawOverlay(frameStart);
   drawNotice(frameStart);
+  sides.drawAmbient();
 
   // Hanya frame yang menjalankan deteksi, supaya angkanya tidak bolak-balik.
   if (isNewVideoFrame) stats.latencyMs = performance.now() - frameStart;
@@ -320,13 +331,19 @@ function handleEvents(events) {
     else if (type === EVENTS.CATCH) {
       playCatchSound(audio);
       if (renderer) triggerSave(renderer, 'catch', payload);
+      sides.onEvent('catch', game.score, payload.points);
     } else if (type === EVENTS.PARRY) {
       playParrySound(audio);
       if (renderer) triggerSave(renderer, 'parry', payload);
-    } else if (type === EVENTS.SHOUT) enableEcho(audio, SHOUT.DURATION_MS);
+      sides.onEvent('parry', game.score, payload.points);
+    } else if (type === EVENTS.SHOUT) {
+      enableEcho(audio, SHOUT.DURATION_MS);
+      sides.onEvent('shout', game.score);
+    }
     else if (type === EVENTS.GOAL) {
       playGoalSound(audio);
       if (renderer) triggerGoalShake(renderer);
+      sides.onEvent('goal', game.score);
     } else if (type === EVENTS.ROUND_END) playRoundEndSound(audio, payload.won ? 'win' : 'lose');
   }
 }
@@ -437,7 +454,7 @@ function drawPreview() {
   }
 }
 
-/** Angka di layar cara main diambil dari aturan game, supaya selalu cocok. */
+/** Angka di layar cara main dan panel samping diambil dari aturan game, supaya selalu cocok. */
 function fillHowTo() {
   const rules = {
     catch: SCORE.CATCH,
@@ -447,7 +464,7 @@ function fillHowTo() {
     'win-score': ROUND.WIN_SCORE,
     'max-conceded': ROUND.MAX_CONCEDED,
   };
-  for (const el of howTo.querySelectorAll('[data-rule]')) el.textContent = rules[el.dataset.rule];
+  for (const el of document.querySelectorAll('[data-rule]')) el.textContent = rules[el.dataset.rule];
 }
 fillHowTo();
 

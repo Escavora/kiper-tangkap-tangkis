@@ -15,7 +15,38 @@
     <section class="stage">
       <!-- Video webcam mentah; disembunyikan, digambar ke canvas tiap frame -->
       <video id="webcam" playsinline muted></video>
+      <!-- Latar ambient: salinan kecil canvas, diblur CSS, mengisi ruang di luar 16:9 -->
+      <canvas id="ambient" class="ambient" width="64" height="36" aria-hidden="true"></canvas>
       <canvas id="game-canvas" width="854" height="480"></canvas>
+
+      <!-- Panel samping: hanya tampil kalau ruang kiri-kanan cukup lebar (side_panels.js) -->
+      <aside class="side side--left" aria-label="Pengingat gerakan">
+        <h2 class="side__title">Gerakan</h2>
+        <ul class="moves">
+          <li class="move" data-move="catch">
+            <span class="move__name">Tangkap <em>+<span data-rule="catch">3</span></em></span>
+            <span class="move__text">Buka telapak, lalu genggam. Atau jepit dengan dua tangan.</span>
+          </li>
+          <li class="move" data-move="parry">
+            <span class="move__name">Tepis <em>+<span data-rule="parry">1</span></em></span>
+            <span class="move__text">Ayun tangan cepat menyapu bola.</span>
+          </li>
+          <li class="move" data-move="shout">
+            <span class="move__name">Teriak</span>
+            <span class="move__text">Sarung membesar <span data-rule="shout-seconds">2</span> detik.</span>
+          </li>
+        </ul>
+        <p class="side__goal">Target <strong><span data-rule="win-score">20</span> poin</strong> sebelum kebobolan <span data-rule="max-conceded">3</span>×</p>
+      </aside>
+
+      <aside class="side side--right" aria-label="Jalannya pertandingan">
+        <h2 class="side__title">Pertandingan</h2>
+        <dl class="side__stats">
+          <div class="side__stat"><dt>Rekor</dt><dd id="stat-best">0</dd></div>
+          <div class="side__stat"><dt>Beruntun</dt><dd id="stat-streak">0</dd></div>
+        </dl>
+        <ol id="kick-log" class="kick-log" aria-live="polite"></ol>
+      </aside>
 
       <!-- Cara main: tampil sebelum Mulai (juga saat model dimuat) dan setelah Selesai.
            Angka di data-rule diisi main.js dari konstanta game.js. -->
