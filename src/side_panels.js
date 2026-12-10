@@ -7,6 +7,14 @@
 const ASPECT = 16 / 9;
 /** Panel samping baru tampil kalau ruang di tiap sisi minimal selebar ini (px). */
 const MIN_SIDE_PX = 140;
+/** Canvas boleh dikecilkan demi panel samping, tapi tidak sampai lebih sempit dari ini (px). */
+const MIN_CANVAS_PX = 560;
+/** Lebar panel yang diinginkan, sebagai bagian dari lebar stage (tiap sisi). */
+const SIDE_RATIO = 0.12;
+/** Lebar panel tempat ukuran huruf di CSS berskala 1; panel lebih sempit/lebar ikut mengecil/membesar. */
+const BASE_SIDE_PX = 220;
+const MIN_SCALE = 0.75;
+const MAX_SCALE = 1.25;
 const FLASH_MS = 700;
 const LOG_MAX = 12;
 const BEST_KEY = 'kiper-tangkap-tangkis:rekor';
@@ -24,10 +32,23 @@ export function createSidePanels({ stage }) {
   best.textContent = state.best;
 
   // Lebar ruang samping = sisa lebar stage setelah canvas 16:9 (object-fit: contain).
+  // Kalau sisa itu kurang dari lebar panel yang diinginkan (layar 16:10, scaling, jendela
+  // tidak penuh), canvas dikecilkan untuk memberi ruang, asal canvas masih >= MIN_CANVAS_PX.
+  // Huruf dan jarak panel ikut berskala dengan lebarnya, jadi proporsional di layar mana pun.
   new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect;
-    const side = (width - Math.min(width, height * ASPECT)) / 2;
+    const natural = (width - Math.min(width, height * ASPECT)) / 2;
+    const wanted = Math.max(MIN_SIDE_PX, width * SIDE_RATIO);
+    let side = natural;
+    let reserve = 0;
+    if (natural < wanted && width - 2 * wanted >= MIN_CANVAS_PX) {
+      side = wanted;
+      reserve = wanted;
+    }
+    const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, side / BASE_SIDE_PX));
     stage.style.setProperty('--side', `${side}px`);
+    stage.style.setProperty('--side-reserve', `${reserve}px`);
+    stage.style.setProperty('--side-scale', scale.toFixed(3));
     stage.toggleAttribute('data-sides', side >= MIN_SIDE_PX);
   }).observe(stage);
 
