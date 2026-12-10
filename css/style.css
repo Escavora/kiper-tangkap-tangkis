@@ -166,8 +166,11 @@ body {
 }
 
 .level__option span {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 6.5rem;
+  min-height: 2.75rem;
   padding: 0.45rem 1.1rem;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -440,6 +443,8 @@ body {
 
 .controls button {
   min-width: 6.5rem;
+  /* Sasaran sentuh minimal 44px. */
+  min-height: 2.75rem;
   padding: 0.55rem 1.1rem;
   border: 1px solid var(--border);
   border-radius: 999px;
