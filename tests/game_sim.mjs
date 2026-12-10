@@ -325,3 +325,39 @@ function newRoundGame() {
 }
 
 console.log(`OK:${kicks.length} tendangan, ${whistles.length} peluit, ${goals.length} kebobolan, C3/C4 lulus`);
+
+// ---- Level: lama terbang dan jeda ikut level, bola bisa berbelok ----
+{
+  for (const name of Object.keys(G.LEVELS)) {
+    const g = G.createGame();
+    g.level = name;
+    const { flightMs, kickDelayMs } = G.LEVELS[name];
+    for (let i = 0; i < 50; i++) {
+      G.scheduleKick(g, 854, 480);
+      assert.ok(g.kick.durationMs >= flightMs.min && g.kick.durationMs <= flightMs.max, `${name}: lama terbang`);
+      assert.ok(g.waitMs >= kickDelayMs.min && g.waitMs <= kickDelayMs.max, `${name}: jeda`);
+      if (name === 'easy') assert.equal(g.kick.curve, null, 'easy tidak berbelok');
+    }
+  }
+  // Jeda tercepat tetap memberi waktu untuk peluit
+  assert.ok(G.LEVELS.hard.kickDelayMs.min >= G.WHISTLE_LEAD_MS);
+
+  // Bola berbelok sampai sasaran baru, dan level tetap setelah Main lagi
+  const g = newRoundGame();
+  g.level = 'hard';
+  G.scheduleKick(g, 854, 480);
+  g.kick.targetX = 200;
+  g.kick.curve = { atT: 0.5, targetX: 600 };
+  while (g.phase !== 'flying') G.update(g, [], { rms: 0 }, 16);
+  const ev = [];
+  const step = (dt) => ev.push(...G.update(g, [], { rms: 0 }, dt));
+  while (g.flightMs + 16 < g.kick.durationMs) step(16);
+  // Berhenti tepat sebelum gawang: setelah gol, bola langsung dipindah ke tendangan berikutnya.
+  step(g.kick.durationMs - g.flightMs - 0.01);
+  assert.ok(Math.abs(g.ball.x - 600) < 1, 'bola sampai sasaran belokan');
+  step(16);
+  assert.equal(ev.find((e) => e.type === G.EVENTS.GOAL).payload.side, 'right', 'sisi gol ikut belokan');
+  G.resetRound(g);
+  assert.equal(g.level, 'hard');
+}
+console.log('OK: level');

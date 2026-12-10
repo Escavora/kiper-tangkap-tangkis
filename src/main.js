@@ -126,6 +126,7 @@ async function init() {
   const previousCalibration = game?.calibration;
   game = createGame();
   if (previousCalibration) game.calibration = previousCalibration;
+  game.level = document.querySelector('input[name="level"]:checked').value;
   // createGame mengasumsikan 640x480; sasaran harus ikut ukuran canvas asli.
   game.canvas = { width: canvas.width, height: canvas.height };
   recorder = createRecorder(canvas, getOutputStream(audio));

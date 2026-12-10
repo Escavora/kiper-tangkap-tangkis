@@ -59,6 +59,20 @@ export const TARGET_Y_RANGE = { min: 0.15, max: 0.75 };
  */
 export const BALL_FLIGHT_MS = { min: 1500, max: 2300 };
 
+/**
+ * Tingkat kesulitan, dipilih sebelum main. easy = perilaku awal game.
+ * curveChance: peluang bola berbelok sekali di tengah lintasan;
+ * curveX: jauh beloknya (pecahan lebar canvas), selalu ke arah sisi seberang.
+ */
+export const LEVELS = {
+  easy: { flightMs: BALL_FLIGHT_MS, kickDelayMs: KICK_DELAY_MS, curveChance: 0, curveX: 0 },
+  medium: { flightMs: { min: 1100, max: 1700 }, kickDelayMs: { min: 1200, max: 2800 }, curveChance: 0.4, curveX: 0.2 },
+  hard: { flightMs: { min: 800, max: 1200 }, kickDelayMs: { min: 1000, max: 2000 }, curveChance: 0.8, curveX: 0.35 },
+};
+
+/** Belokan terjadi di rentang t ini, sebelum bola masuk hit zone. */
+export const CURVE_AT = { min: 0.35, max: 0.55 };
+
 /** Lintasan bola: mulai kecil dekat horizon (startY = pecahan tinggi canvas). */
 export const BALL_PATH = { startScale: 0.2, startY: 0.45 };
 
@@ -98,6 +112,8 @@ export function createGame() {
     phase: 'idle',
     /** Batas per pemain, diisi calibrate() (A5). */
     calibration: { openMin: null, fistMax: null },
+    /** Kunci LEVELS; diisi main.js sebelum main dan dipertahankan resetRound. */
+    level: 'easy',
     /** Bola pseudo-3D: x/y dalam piksel canvas, scale 0..1 (1 = sampai layar). */
     ball: { x: 0, y: 0, scale: 0, active: false, inHitZone: false },
     /** Tendangan saat ini: sasaran dalam piksel, side ('left' | 'right'), pan -1..1. */
@@ -164,18 +180,29 @@ export function isHandOpen(game, openness) {
 export function scheduleKick(game, canvasWidth, canvasHeight = canvasWidth * 0.75) {
   game.canvas = { width: canvasWidth, height: canvasHeight };
 
+  const level = LEVELS[game.level];
   const targetX = canvasWidth * randomIn(TARGET_X_RANGE);
+  // Belokan ke arah sisi seberang, tetap di dalam rentang sasaran.
+  const toward = targetX < canvasWidth / 2 ? 1 : -1;
+  const curve = Math.random() < level.curveChance
+    ? {
+        atT: randomIn(CURVE_AT),
+        targetX: Math.min(Math.max(targetX + toward * level.curveX * canvasWidth,
+          canvasWidth * TARGET_X_RANGE.min), canvasWidth * TARGET_X_RANGE.max),
+      }
+    : null;
   game.kick = {
     targetX,
     targetY: canvasHeight * randomIn(TARGET_Y_RANGE),
-    durationMs: randomIn(BALL_FLIGHT_MS),
+    durationMs: randomIn(level.flightMs),
+    curve,
     side: targetX < canvasWidth / 2 ? 'left' : 'right',
     // Rumus sesuai proposal: pan = (x_target / width) * 2 - 1.
     pan: (targetX / canvasWidth) * 2 - 1,
   };
 
   game.phase = 'waiting';
-  game.waitMs = randomIn(KICK_DELAY_MS);
+  game.waitMs = randomIn(level.kickDelayMs);
   game.flightMs = 0;
   game.whistleFired = false;
   game.lastOpenNearMs = null;
@@ -362,6 +389,12 @@ export function update(game, hands, audio, dt) {
 
   ball.scale = BALL_PATH.startScale + (1 - BALL_PATH.startScale) * t;
   ball.x = width / 2 + (kick.targetX - width / 2) * t;
+  const { curve } = kick;
+  if (curve && t > curve.atT) {
+    // Setelah titik belok, bola meluncur dari posisinya ke sasaran baru.
+    const xAt = width / 2 + (kick.targetX - width / 2) * curve.atT;
+    ball.x = xAt + (curve.targetX - xAt) * ((t - curve.atT) / (1 - curve.atT));
+  }
   const startY = height * BALL_PATH.startY;
   ball.y = startY + (kick.targetY - startY) * t;
   ball.inHitZone = ball.scale >= HIT_ZONE.min && ball.scale <= HIT_ZONE.max;
@@ -381,7 +414,7 @@ export function update(game, hands, audio, dt) {
     ball.active = false;
     ball.inHitZone = false;
     game.conceded += 1;
-    events.push({ type: EVENTS.GOAL, payload: { side: kick.side } });
+    events.push({ type: EVENTS.GOAL, payload: { side: ball.x < width / 2 ? 'left' : 'right' } });
     finishKick(game);
   }
 
