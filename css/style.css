@@ -95,8 +95,9 @@ body {
 
 .how-to__steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  gap: clamp(0.5rem, 1.5vw, 1rem);
+  /* Tiga gerakan memimpin (2 kolom tiap kartu); dua aturan lebih ringkas di bawahnya (3 kolom). */
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.75rem;
   width: 100%;
   max-width: 64rem;
   margin: 0;
@@ -113,6 +114,38 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: rgba(15, 26, 20, 0.7);
+  grid-column: span 2;
+}
+
+/* Aturan, bukan gerakan: satu baris, ikon di kiri, tanpa bobot kartu gerakan. */
+.how-to__step--rule {
+  grid-column: span 3;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  border-color: transparent;
+  background: rgba(15, 26, 20, 0.4);
+  text-align: left;
+}
+
+.how-to__step--rule .how-to__icon {
+  grid-row: span 2;
+  font-size: 1.6rem;
+}
+
+.how-to__step--rule .how-to__name {
+  font-size: 1rem;
+}
+
+/* Pilih level, ajakan Mulai, dan pesan error satu kelompok: langkah terakhir sebelum main. */
+.how-to__go {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: clamp(0.25rem, 1.5vh, 1rem);
 }
 
 .how-to__icon {
@@ -535,6 +568,43 @@ body {
 }
 
 @media (max-width: 600px) {
+  /* HP: kartu jadi baris (ikon kiri) supaya level dan Mulai tidak jatuh jauh di bawah. */
+  .how-to {
+    justify-content: flex-start;
+  }
+
+  .how-to__steps {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .how-to__step,
+  .how-to__step--rule {
+    grid-column: auto;
+    display: grid;
+    grid-template-columns: 3.5rem 1fr;
+    column-gap: 0.75rem;
+    align-items: center;
+    row-gap: 0.1rem;
+    padding: 0.55rem 0.85rem;
+    text-align: left;
+  }
+
+  .how-to__icon {
+    grid-row: span 2;
+    font-size: 1.2rem;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .how-to__title {
+    font-size: 2rem;
+  }
+
+  .how-to__name {
+    font-size: 1.15rem;
+  }
+
   .app__header h1 {
     font-size: 1.75rem;
   }
