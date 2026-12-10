@@ -58,6 +58,10 @@ const GLOVE_FIT = {
 const GLOVE_PADDING = 1.1;
 const HAND_SIZE_PER_SCALE = 100;
 
+const REDUCED_MOTION = typeof matchMedia === 'function'
+  ? matchMedia('(prefers-reduced-motion: reduce)')
+  : { matches: false };
+
 const SCREEN_SHAKE_MS = 600;
 const SCREEN_SHAKE_PX = 14;
 const NET_SHAKE_MS = 900;
@@ -516,7 +520,7 @@ export function triggerSave(renderer, type, save) {
     color,
   });
 
-  renderer.shakeMs = Math.max(renderer.shakeMs, SAVE_FX.shakeMs);
+  if (!REDUCED_MOTION.matches) renderer.shakeMs = Math.max(renderer.shakeMs, SAVE_FX.shakeMs);
   if (isCatch) spawnParticles(renderer, anchor, { vx: 0, vy: -1 }, SPARK_COLORS, Math.PI * 2);
   else spawnParticles(renderer, save, save);
 }
@@ -693,6 +697,8 @@ export function drawParticles(renderer, dt) {
 
 /** Guncangan jaring + layar saat kebobolan. */
 export function triggerGoalShake(renderer) {
+  // Pengguna reduced-motion tidak diguncang; gol tetap terlihat di HUD dan layar hasil.
+  if (REDUCED_MOTION.matches) return;
   renderer.shakeMs = SCREEN_SHAKE_MS;
   renderer.netMs = NET_SHAKE_MS;
 }
@@ -933,7 +939,7 @@ function drawWinBackdrop(ctx, width, height, age) {
   // Sinar berputar di belakang judul.
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.rotate(age / 2500);
+  if (!REDUCED_MOTION.matches) ctx.rotate(age / 2500);
   ctx.globalAlpha = 0.16 * clamp01(age / 400);
   ctx.fillStyle = HUD_ACCENT;
   const rays = 16;
@@ -1001,7 +1007,8 @@ function drawLoseBackdrop(ctx, width, height, age) {
   ctx.fillRect(0, 0, width, height);
 
   // Tepi merah gelap yang berdenyut seperti detak jantung (sekitar sekali per detik).
-  const beat = Math.max(0, Math.sin((age / 1000) * Math.PI * 2 * 1.1)) ** 6;
+  // Reduced-motion: tepi merah tetap menyala, tanpa denyut.
+  const beat = REDUCED_MOTION.matches ? 0.5 : Math.max(0, Math.sin((age / 1000) * Math.PI * 2 * 1.1)) ** 6;
   const vignette = ctx.createRadialGradient(width / 2, height / 2, height * 0.2, width / 2, height / 2, width * 0.65);
   vignette.addColorStop(0, 'rgba(120, 0, 0, 0)');
   vignette.addColorStop(1, `rgba(150, 0, 0, ${(0.55 + 0.3 * beat) * clamp01(age / 400)})`);
@@ -1053,7 +1060,7 @@ function drawResultText(ctx, width, height, age, result) {
     // Jatuh dari atas, memantul, lalu bergetar sebentar saat menghantam.
     const drop = 1 - easeOutBounce(clamp01(age / 650));
     const impact = age - 450;
-    const shake = impact > 0 && impact < 450 ? 9 * (1 - impact / 450) * Math.sin(age / 14) : 0;
+    const shake = !REDUCED_MOTION.matches && impact > 0 && impact < 450 ? 9 * (1 - impact / 450) * Math.sin(age / 14) : 0;
     ctx.translate(cx + shake, cy - 40 - drop * 280);
     ctx.shadowColor = 'rgba(255, 30, 30, 0.9)';
     ctx.shadowBlur = 24;
