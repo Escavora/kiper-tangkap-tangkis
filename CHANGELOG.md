@@ -27,6 +27,7 @@ How to update:
 
 ### Added
 
+- `2026-12-10 14:44 WIB` — The how-to screen lifts away like a curtain at kick-off and drops back after Selesai; Mulai pulses while loading, level options ease between states, and errors slide in (fades only with reduced motion) (3ebb66b, @Escavora)
 - `2026-12-10 14:25 WIB` — Screen readers now hear the game: the canvas has a name, and catches, parries, goals, and the round result are spoken with the score (b76f6b1, @Escavora)
 - `2026-12-10 14:07 WIB` — Level picker (Easy, Medium, Hard) on the how-to screen; harder levels kick faster, more often, and can swerve the ball mid-flight (fe34ecd, @Escavora)
 - `2026-12-10 01:04 WIB` — Side panels on wide screens: a move reminder that lights up on
