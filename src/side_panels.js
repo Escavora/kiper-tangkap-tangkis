@@ -6,7 +6,7 @@
 
 const ASPECT = 16 / 9;
 /** Panel samping baru tampil kalau ruang di tiap sisi minimal selebar ini (px). */
-const MIN_SIDE_PX = 180;
+const MIN_SIDE_PX = 140;
 const FLASH_MS = 700;
 const LOG_MAX = 12;
 const BEST_KEY = 'kiper-tangkap-tangkis:rekor';
