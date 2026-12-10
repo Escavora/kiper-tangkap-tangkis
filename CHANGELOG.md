@@ -158,6 +158,7 @@ How to update:
 
 ### Fixed
 
+- `2026-12-10 14:26 WIB` — Buttons and level options are at least 44px tall, so they are easier to tap on touch screens (ef45ddc, @Escavora)
 - `2026-12-09 23:10 WIB` — The game view fits the window: the page is exactly one screen tall
   and the game area takes the remaining space, so there is no more scrolling up and down
   (64483d3, @Escavora)
