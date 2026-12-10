@@ -9,31 +9,35 @@ supaya bisa dikerjakan paralel oleh 3 orang.
 | -------------------------------------- | ---------------------------------------------------- |
 | Status win/lose di akhir ronde + audio | Sudah jadi (`menang.mp3`, `kalah.mp3`, layar hasil)  |
 | High score                             | Sudah jadi (panel samping, disimpan di localStorage) |
-| Ronde                                  | Setengah jalan: masih "20 poin / kebobolan 3×"       |
+| Ronde                                  | Diubah jadi menang 3 tahan beruntun (#27)            |
 | Deteksi tangan                         | Tetap 1 titik (tengah telapak), keputusan kelompok   |
-| Bola cepat + belok                     | Belum ada                                            |
+| Bola cepat + belok                     | Sudah jadi lewat level Medium/Hard (#28)             |
 
 ## Pembagian kerja
 
-### Bagian A: Ronde 3 tendangan
+### Bagian A: Menang dengan 3 tahan beruntun
 
 **Penanggung jawab:** Elfa
 
-**Tujuan:** satu ronde selalu tepat 3 tendangan, lalu langsung muncul hasil MENANG/KALAH.
+**Tujuan:** menang di 20 poin terasa terlalu cepat dan membosankan. Aturan ronde diganti:
+
+- **Menang:** berhasil menahan (tangkap atau tepis) 3× beruntun.
+- **Kebobolan** mereset hitungan beruntun ke 0.
+- **Kalah:** total kebobolan 3× dalam satu ronde (aturan lama tetap).
 
 **Yang dikerjakan:**
 
-- `src/game.js`: ganti `ROUND` jadi `{ KICKS: 3, WIN_SAVES: 2, RESULT_DELAY_MS }`.
-  Di `finishKick`, ronde selesai saat `saves + conceded === KICKS`, dan menang kalau
-  `saves >= WIN_SAVES`.
+- `src/game.js`: `ROUND` jadi `{ WIN_STREAK: 3, MAX_CONCEDED: 3, RESULT_DELAY_MS }`.
+  Tambah state `streak` (naik saat tangkap/tepis di `checkSave`, jadi 0 saat gol dan di
+  `resetRound`). Di `finishKick`, menang kalau `streak >= WIN_STREAK`, kalah kalau
+  `conceded >= MAX_CONCEDED`.
 - `src/main.js` (`drawOverlay`, `fillHowTo`) dan `src/video_fx.js` (`drawHud`,
-  `drawRoundResult`): ganti tampilan "/20" dan "x/3" jadi penghitung tendangan,
-  mis. `TENDANGAN 2/3`, lalu sesuaikan kalimat di layar hasil.
+  `drawRoundResult`): ganti "/20" jadi penghitung beruntun, mis. `BERUNTUN 2/3`, lalu
+  sesuaikan kalimat di layar hasil.
 - `index.html`: teks aturan di panel samping dan layar cara main
-  (`data-rule="win-score"` / `"max-conceded"`).
-- `tests/game_sim.mjs`: sesuaikan test bagian "Ronde".
-
-**Perlu diputuskan:** syarat menang. Usulan: minimal 2 dari 3 tendangan diselamatkan.
+  (`data-rule="win-score"` → `win-streak`).
+- `src/side_panels.js`: hitungan "Beruntun" di panel samping disamakan dengan hitungan ronde.
+- `tests/game_sim.mjs`: tulis ulang test bagian "Ronde".
 
 ### Bagian B: Pilihan level (easy / medium / hard)
 
@@ -48,7 +52,7 @@ masuk ke sini).
 | Parameter             | Easy                 | Medium        | Hard             |
 | --------------------- | -------------------- | ------------- | ---------------- |
 | Lama bola terbang     | 1,5–2,3 s (sekarang) | 1,1–1,7 s     | 0,8–1,2 s        |
-| Belok di tengah jalan | tidak                | kadang-kadang | sering dan tajam |
+| Belok di tengah jalan | jarang (15%)         | kadang-kadang | sering dan tajam |
 | Jeda antar tendangan  | 1,5–3,5 s (sekarang) | 1,2–2,8 s     | 1,0–2,0 s        |
 
 **Yang dikerjakan:**
