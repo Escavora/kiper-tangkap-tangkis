@@ -10,7 +10,7 @@ supaya bisa dikerjakan paralel oleh 3 orang.
 | Status win/lose di akhir ronde + audio | Sudah jadi (`menang.mp3`, `kalah.mp3`, layar hasil)  |
 | High score                             | Sudah jadi (panel samping, disimpan di localStorage) |
 | Ronde                                  | Setengah jalan: masih "20 poin / kebobolan 3×"       |
-| Deteksi tangan                         | Masih 1 titik (tengah telapak)                       |
+| Deteksi tangan                         | Tetap 1 titik (tengah telapak), keputusan kelompok   |
 | Bola cepat + belok                     | Belum ada                                            |
 
 ## Pembagian kerja
@@ -58,42 +58,34 @@ masuk ke sini).
   `targetX/targetY` dipindah sekali di tengah lintasan).
 - Layar pilih level setelah layar cara main (`index.html`, `css/style.css`, `src/main.js`),
   dipilih dengan klik atau menahan sarung di tombol seperti layar hasil.
-- Layar hasil: tombol "Ganti level" selain "Main lagi" dan "Selesai".
+- Ganti level: tekan Selesai, lalu pilih level lain di layar cara main.
 - Test di `tests/game_sim.mjs`: lama terbang sesuai level, bola hard bisa berbelok.
 
 **Perlu diputuskan:** rekor (high score) dipisah per level atau satu untuk semua level.
 
-### Bagian C: Deteksi bola pakai semua titik tangan
+### Bagian C: Setel kesulitan per level
 
 **Penanggung jawab:** Romualdus
 
-**Tujuan:** sekarang bola hanya dianggap kena kalau dekat tengah telapak, jadi jari yang
-sudah menyentuh bola di layar tidak dihitung. Deteksi diganti memakai semua 21 titik
-tangan MediaPipe. **Tampilan sarung kiper tidak berubah.**
+**Tujuan:** deteksi tangan tetap 1 titik, karena memakai banyak titik justru membuat
+tangkap/tangkis makin mudah. Tantangannya diatur lewat angka kesulitan tiap level dari
+Bagian B.
 
 **Yang dikerjakan:**
 
-- `src/landmark.js` (`createHandTracker` → `measure`): simpan `points` (21 titik dalam
-  piksel, sudah dicerminkan, ikut digeser sesuai smoothing `center`).
-- `src/game.js` (`checkSave`, `handReach`): tangan "dekat bola" kalau titik mana pun
-  berada dalam jangkauan. Jangkauan per titik dikecilkan (konstanta baru, mis.
-  `POINT_REACH = 0.6` × ukuran tangan, menggantikan `HAND_REACH = 2.0`) supaya tidak
-  jadi terlalu mudah. Power-up teriak tetap memperbesar jangkauan.
-- `tests/game_sim.mjs`: test bola dekat ujung jari tetap terdeteksi, bola di luar semua
-  titik tidak. Tangan tanpa `points` tetap memakai `center` supaya test lama lulus.
+- Coba main tiap level, lalu setel angka di `LEVELS` (`src/game.js`): `flightMs`,
+  `kickDelayMs`, `curveChance`, `curveX`. Kalau perlu, setel juga `HAND_REACH`.
+- Target rasa: Easy santai, Medium menantang, Hard susah tapi masih bisa ditahan.
+- Catat angka lama → baru dan alasannya di komentar issue #29.
 
 ## Catatan koordinasi
 
-- Ketiga bagian sama-sama mengubah `src/game.js` dan `tests/game_sim.mjs`, tapi di fungsi
-  yang berbeda (A: `finishKick`/`ROUND`, B: `scheduleKick`/fase `flying`,
-  C: `checkSave`/`handReach`). Selalu `git pull --rebase` sebelum push.
-- Ketiga bagian **dikerjakan bersamaan** sejak awal, tidak perlu saling menunggu.
-- Kalau selesainya berdekatan, push ke `main` sebaiknya berurutan C → A → B supaya
-  konfliknya paling sedikit:
-  - C hanya mengubah logika deteksi, jadi aman di-push duluan.
-  - A dan B sama-sama mengubah layar hasil. Kalau A masuk dulu, B cukup
-    `git pull --rebase` lalu menambahkan tombol "Ganti level" di atas versi A.
-- Urutan ini hanya saran. Kalau tidak diikuti, paling ada konflik kecil yang
-  diselesaikan saat `git pull --rebase`.
+- A dan B dikerjakan bersamaan sejak awal, tidak perlu saling menunggu. Keduanya
+  mengubah `src/game.js` dan `tests/game_sim.mjs` di fungsi yang berbeda
+  (A: `finishKick`/`ROUND`, B: `scheduleKick`/fase `flying`). Selalu
+  `git pull --rebase` sebelum push.
+- C menyetel angka level dari B, jadi baru bisa mulai setelah B masuk `main`.
+- Urutan push yang disarankan: B → A → C. Kalau tidak diikuti, paling ada konflik
+  kecil yang diselesaikan saat `git pull --rebase`.
 - Setiap commit fitur diikuti entri `CHANGELOG.md` di `[Unreleased]`.
 - Jalankan `node tests/game_sim.mjs` dan coba main di browser sebelum push.
