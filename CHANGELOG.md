@@ -134,6 +134,7 @@ How to update:
 
 ### Changed
 
+- `2026-12-10 14:26 WIB` — With reduced motion turned on, the screen and net no longer shake and the lose screen and win rays stop pulsing and spinning (9b584ed, @Escavora)
 - `2026-12-10 14:15 WIB` — Easy level now has an occasional small fake-out swerve too (6075734, @Escavora)
 - `2026-12-09 23:06 WIB` — A quieter shout now grows the gloves: the shout threshold is
   lowered from 0.15 to 0.10 (87ef879, @ElfaNovianaa)
