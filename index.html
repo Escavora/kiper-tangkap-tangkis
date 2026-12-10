@@ -15,7 +15,9 @@
     <section class="stage">
       <!-- Video webcam mentah; disembunyikan, digambar ke canvas tiap frame -->
       <video id="webcam" playsinline muted></video>
-      <canvas id="game-canvas" width="854" height="480"></canvas>
+      <canvas id="game-canvas" width="854" height="480" role="img" aria-label="Arena permainan: kamera menampilkan tanganmu sebagai sarung kiper, bola ditendang dari kiri atau kanan"></canvas>
+      <!-- Skor dan hasil ronde dibacakan di sini, karena HUD digambar di canvas -->
+      <p id="game-status" class="sr-only" role="status" aria-live="polite"></p>
 
       <!-- Panel samping: hanya tampil kalau ruang kiri-kanan cukup lebar (side_panels.js) -->
       <aside class="side side--left" aria-label="Pengingat gerakan">

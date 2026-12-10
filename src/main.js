@@ -57,6 +57,7 @@ const btnCalibrate = document.getElementById('btn-calibrate');
 const btnDebug = document.getElementById('btn-debug');
 const downloadLink = document.getElementById('download-link');
 const howTo = document.getElementById('how-to');
+const gameStatus = document.querySelector('#game-status');
 const sides = createSidePanels({
   stage: document.querySelector('.stage'),
 });
@@ -325,6 +326,8 @@ function drawNotice(now) {
  */
 function handleEvents(events) {
   for (const { type, payload } of events) {
+    const spoken = announcement(type, payload);
+    if (spoken) gameStatus.textContent = spoken;
     if (type === EVENTS.WHISTLE) playWhistle(audio, payload.pan);
     else if (type === EVENTS.CATCH) {
       playCatchSound(audio);
@@ -344,6 +347,18 @@ function handleEvents(events) {
       sides.onEvent('goal', game.score);
     } else if (type === EVENTS.ROUND_END) playRoundEndSound(audio, payload.won ? 'win' : 'lose');
   }
+}
+
+/** Kalimat untuk pembaca layar; HUD dan layar hasil hanya ada di canvas. */
+function announcement(type, payload) {
+  if (type === EVENTS.CATCH) return `Tangkapan, plus ${payload.points}. Skor ${game.score}.`;
+  if (type === EVENTS.PARRY) return `Tepisan, plus ${payload.points}. Skor ${game.score}.`;
+  if (type === EVENTS.GOAL) return `Kebobolan. Skor ${game.score}.`;
+  if (type === EVENTS.ROUND_END) {
+    const result = payload.won ? 'Menang' : 'Kalah';
+    return `${result}. Skor ${payload.score}. Tekan Enter untuk main lagi, Escape untuk selesai.`;
+  }
+  return null;
 }
 
 /** Sarung di tiap tangan yang terlacak. */
