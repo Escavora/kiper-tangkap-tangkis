@@ -200,6 +200,19 @@ body {
   color: var(--accent);
 }
 
+/* Kamera atau model gagal dibuka; warna kebobolan, teks tetap terbaca. */
+.how-to__error {
+  max-width: 40rem;
+  margin: 0;
+  color: #ff8a8a;
+  font-size: clamp(1rem, 2.2vh, 1.1rem);
+  line-height: 1.4;
+}
+
+.how-to__error[hidden] {
+  display: none;
+}
+
 #webcam {
   display: none;
 }

@@ -58,6 +58,7 @@ const btnDebug = document.getElementById('btn-debug');
 const downloadLink = document.getElementById('download-link');
 const howTo = document.getElementById('how-to');
 const gameStatus = document.querySelector('#game-status');
+const startError = document.querySelector('#start-error');
 const sides = createSidePanels({
   stage: document.querySelector('.stage'),
 });
@@ -557,7 +558,22 @@ btnDebug.addEventListener('click', () => {
   btnDebug.setAttribute('aria-pressed', String(showDebug));
 });
 
+/** Pesan yang menyebut masalahnya dan cara memperbaikinya. */
+function startErrorMessage(err) {
+  if (err.name === 'NotAllowedError') {
+    return 'Izin kamera atau mikrofon ditolak. Izinkan lewat ikon gembok di address bar, lalu tekan Mulai lagi.';
+  }
+  if (err.name === 'NotFoundError') {
+    return 'Kamera atau mikrofon tidak ditemukan. Sambungkan perangkatnya, lalu tekan Mulai lagi.';
+  }
+  if (err.name === 'NotReadableError') {
+    return 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu tekan Mulai lagi.';
+  }
+  return `Game gagal dimulai: ${err.message}. Muat ulang halaman lalu coba lagi.`;
+}
+
 btnStart.addEventListener('click', async () => {
+  startError.hidden = true;
   btnStart.disabled = true;
   btnStart.textContent = 'Memuat…';
   try {
@@ -565,7 +581,8 @@ btnStart.addEventListener('click', async () => {
     btnStart.textContent = 'Berjalan';
   } catch (err) {
     console.error(err);
-    alert(`Kamera atau model gagal dibuka: ${err.message}`);
+    startError.textContent = startErrorMessage(err);
+    startError.hidden = false;
     // Bisa dicoba lagi, mis. setelah izin kamera diberikan.
     btnStart.disabled = false;
     btnStart.textContent = 'Mulai';
