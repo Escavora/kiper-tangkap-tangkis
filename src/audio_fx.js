@@ -35,6 +35,12 @@ const WHISTLE_TRILL_DEPTH_HZ = 180;
 const WHISTLE_DURATION = 0.45;
 
 /**
+ * Bunyi hitung mundur: "tit" pendek di tiap angka, nada lebih tinggi dan lebih panjang
+ * saat "MULAI!". Gelombang segitiga supaya tetap jelas di speaker laptop.
+ */
+const COUNTDOWN_BEEP = { hz: 880, goHz: 1320, duration: 0.12, goDuration: 0.4, peak: 0.35 };
+
+/**
  * Sorak kebobolan: "goalloop.wav" oleh huubjeroen, CC0,
  * https://freesound.org/people/huubjeroen/sounds/113698/ (diubah ke MP3).
  * Alamatnya dihitung dari file ini, jadi jalan dari index.html maupun tests/.
@@ -247,6 +253,32 @@ export function playWhistle(engine, pan) {
     node.start(t);
     node.stop(t + duration + 0.02);
   }
+}
+
+/**
+ * Bunyi hitung mundur sebelum ronde.
+ * @param {object} engine
+ * @param {boolean} isGo - true untuk "MULAI!" (nada tinggi), false untuk angka 3, 2, 1
+ */
+export function playCountdownBeep(engine, isGo) {
+  const { ctx } = engine;
+  const t = ctx.currentTime;
+  const duration = isGo ? COUNTDOWN_BEEP.goDuration : COUNTDOWN_BEEP.duration;
+
+  const osc = ctx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.value = isGo ? COUNTDOWN_BEEP.goHz : COUNTDOWN_BEEP.hz;
+
+  // Nada ditahan rata lalu diputus cepat, beda dengan "dug"/"plak" yang langsung meredup.
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(COUNTDOWN_BEEP.peak, t + 0.01);
+  env.gain.setValueAtTime(COUNTDOWN_BEEP.peak, t + duration - 0.04);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  osc.connect(env).connect(engine.master);
+
+  osc.start(t);
+  osc.stop(t + duration + 0.02);
 }
 
 /**
