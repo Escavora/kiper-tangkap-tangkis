@@ -14,6 +14,7 @@ import {
   playParrySound,
   playGoalSound,
   playRoundEndSound,
+  playCountdownBeep,
   getOutputStream,
 } from './audio_fx.js';
 import { createSidePanels } from './side_panels.js';
@@ -30,6 +31,7 @@ import {
   drawHud,
   drawBanner,
   drawRoundResult,
+  drawCountdown,
   getResultButtons,
   drawDebugPanel,
   triggerGoalShake,
@@ -38,6 +40,7 @@ import {
   createGame,
   update,
   resetRound,
+  startCountdown,
   SCORE,
   calibrate,
   getOpenThreshold,
@@ -46,6 +49,7 @@ import {
   EVENTS,
   SHOUT,
   ROUND,
+  COUNTDOWN,
 } from './game.js';
 
 const videoEl = document.getElementById('webcam');
@@ -129,6 +133,7 @@ async function init() {
   game = createGame();
   if (previousCalibration) game.calibration = previousCalibration;
   game.level = document.querySelector('input[name="level"]:checked').value;
+  startCountdown(game);
   // createGame mengasumsikan 640x480; sasaran harus ikut ukuran canvas asli.
   game.canvas = { width: canvas.width, height: canvas.height };
   recorder = createRecorder(canvas, getOutputStream(audio));
@@ -210,6 +215,7 @@ function chooseResult(id) {
   resultHover = { id: null, since: 0 };
   if (id === 'again') {
     resetRound(game);
+    startCountdown(game);
     sides.reset();
   }
   else if (id === 'quit') stopGame();
@@ -353,33 +359,39 @@ function handleEvents(events) {
     const spoken = announcement(type, payload);
     if (spoken) gameStatus.textContent = spoken;
     if (type === EVENTS.WHISTLE) playWhistle(audio, payload.pan);
+    else if (type === EVENTS.COUNTDOWN) playCountdownBeep(audio, payload.value === 0);
     else if (type === EVENTS.CATCH) {
       playCatchSound(audio);
       if (renderer) triggerSave(renderer, 'catch', payload);
-      sides.onEvent('catch', game.score, payload.points);
+      sides.onEvent('catch', game.score, game.streak, payload.points);
     } else if (type === EVENTS.PARRY) {
       playParrySound(audio);
       if (renderer) triggerSave(renderer, 'parry', payload);
-      sides.onEvent('parry', game.score, payload.points);
+      sides.onEvent('parry', game.score, game.streak, payload.points);
     } else if (type === EVENTS.SHOUT) {
       enableEcho(audio, SHOUT.DURATION_MS);
-      sides.onEvent('shout', game.score);
+      sides.onEvent('shout', game.score, game.streak);
     }
     else if (type === EVENTS.GOAL) {
       playGoalSound(audio);
       if (renderer) triggerGoalShake(renderer);
-      sides.onEvent('goal', game.score);
+      sides.onEvent('goal', game.score, game.streak);
     } else if (type === EVENTS.ROUND_END) playRoundEndSound(audio, payload.won ? 'win' : 'lose');
   }
 }
 
 /** Kalimat untuk pembaca layar; HUD dan layar hasil hanya ada di canvas. */
 function announcement(type, payload) {
-  if (type === EVENTS.CATCH) return `Tangkapan, plus ${payload.points}. Skor ${game.score}.`;
-  if (type === EVENTS.PARRY) return `Tepisan, plus ${payload.points}. Skor ${game.score}.`;
-  if (type === EVENTS.GOAL) return `Kebobolan. Skor ${game.score}.`;
+  if (type === EVENTS.COUNTDOWN) return payload.value === 0 ? 'Mulai!' : String(payload.value);
+  const progress = `Skor ${game.score}, beruntun ${game.streak} dari ${ROUND.WIN_STREAK}.`;
+  if (type === EVENTS.CATCH) return `Tangkapan, plus ${payload.points}. ${progress}`;
+  if (type === EVENTS.PARRY) return `Tepisan, plus ${payload.points}. ${progress}`;
+  if (type === EVENTS.GOAL) {
+    return `Kebobolan ${game.conceded} dari ${ROUND.MAX_CONCEDED}. Skor ${game.score}, beruntun kembali 0.`;
+  }
   if (type === EVENTS.ROUND_END) {
-    const result = payload.won ? 'Menang' : 'Kalah';
+    const reason = { streak: ` dengan ${ROUND.WIN_STREAK} tahanan beruntun`, score: ` dengan skor ${ROUND.WIN_SCORE}` };
+    const result = payload.won ? `Menang${reason[payload.wonBy]}` : 'Kalah';
     return `${result}. Skor ${payload.score}. Tekan Enter untuk main lagi, Escape untuk selesai.`;
   }
   return null;
@@ -421,21 +433,32 @@ function drawOverlay(now) {
   const target = renderer ?? { ctx };
   drawHud(target, {
     score: game.score,
-    saves: game.saves,
+    streak: game.streak,
     conceded: game.conceded,
     shoutsLeft: game.shoutsLeft,
     fps: stats.fps,
     latencyMs: stats.latencyMs,
     recordingMs: recordStartedAt === null ? null : now - recordStartedAt,
-    round: { winScore: ROUND.WIN_SCORE, maxConceded: ROUND.MAX_CONCEDED },
+    round: { winScore: ROUND.WIN_SCORE, winStreak: ROUND.WIN_STREAK, maxConceded: ROUND.MAX_CONCEDED },
   });
+  const { countdown } = game;
+  if (countdown?.value !== null && countdown?.value !== undefined) {
+    const { value } = countdown;
+    drawCountdown(target, {
+      value,
+      stepMs: countdown.elapsedMs - (COUNTDOWN.FROM - value) * COUNTDOWN.STEP_MS,
+      stepLengthMs: value === 0 ? COUNTDOWN.GO_MS : COUNTDOWN.STEP_MS,
+    });
+  }
   const result = game.roundResult;
   if (result?.shown) {
     const shownMs = result.elapsedMs - ROUND.RESULT_DELAY_MS;
     drawRoundResult(target, {
       won: result.won,
+      wonBy: result.wonBy,
       score: result.score,
       winScore: ROUND.WIN_SCORE,
+      winStreak: ROUND.WIN_STREAK,
       saves: result.saves,
       conceded: result.conceded,
       maxConceded: ROUND.MAX_CONCEDED,
@@ -499,6 +522,7 @@ function fillHowTo() {
     'shout-seconds': SHOUT.DURATION_MS / 1000,
     shouts: SHOUT.MAX_PER_ROUND,
     'win-score': ROUND.WIN_SCORE,
+    'win-streak': ROUND.WIN_STREAK,
     'max-conceded': ROUND.MAX_CONCEDED,
   };
   for (const el of document.querySelectorAll('[data-rule]')) el.textContent = rules[el.dataset.rule];

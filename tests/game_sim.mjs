@@ -235,7 +235,7 @@ function gameInZone() {
 // Zona kena paling sedikit 350 ms pada tendangan tercepat
 assert.ok(G.BALL_FLIGHT_MS.min * (1 - 0.8) / 0.8 >= 350, 'zona kena cukup lama');
 
-// ---- Ronde: menang di skor ROUND.WIN_SCORE, kalah di kebobolan ROUND.MAX_CONCEDED ----
+// ---- Ronde: menang di skor ROUND.WIN_SCORE atau ROUND.WIN_STREAK tahan beruntun, kalah di kebobolan ROUND.MAX_CONCEDED ----
 
 /** Menjalankan satu tendangan sampai selesai: 'catch', 'parry', atau 'goal'. */
 function playKick(g, outcome) {
@@ -265,10 +265,12 @@ function newRoundGame() {
 // lalu game menunggu pilihan pemain (tidak mulai ulang sendiri)
 {
   const g = newRoundGame();
-  // 6 tangkap (18) + 2 tepis (2) = 20, kebobolan 2
-  const plan = ['catch', 'goal', 'catch', 'goal', 'catch', 'catch', 'catch', 'catch', 'parry', 'parry'];
+  // 4 tangkap (12), gol, 2 tangkap (18) + 2 tepis (20); beruntun paling tinggi 4
+  const plan = ['catch', 'catch', 'catch', 'catch', 'goal', 'catch', 'catch', 'parry', 'parry'];
+  const streaks = [1, 2, 3, 4, 0, 1, 2, 3, 4];
   plan.forEach((outcome, i) => {
     playKick(g, outcome);
+    assert.equal(g.streak, streaks[i], `beruntun setelah tendangan ke-${i + 1}`);
     assert.equal(g.phase === 'result', i === plan.length - 1, `ronde selesai tepat di tendangan ke-${plan.length}`);
   });
   assert.equal(g.score, G.ROUND.WIN_SCORE);
@@ -278,7 +280,7 @@ function newRoundGame() {
   assert.equal(ev.length, 0, 'hasil belum diumumkan selama jeda');
   ev = G.update(g, [], { rms: 0 }, 100);
   assert.equal(ev[0]?.type, G.EVENTS.ROUND_END);
-  assert.deepEqual(ev[0].payload, { won: true, saves: 8, conceded: 2, score: 20 });
+  assert.deepEqual(ev[0].payload, { won: true, wonBy: 'score', saves: 8, conceded: 1, score: 20 });
   assert.equal(g.roundResult.shown, true);
 
   // Teriak selama hasil tampil tidak memakan jatah
@@ -290,16 +292,44 @@ function newRoundGame() {
   assert.equal(ev.length, 0);
   assert.equal(g.phase, 'result');
 
-  // Main lagi = resetRound: skor nol, lalu tendangan pertama terjadwal
+  // Main lagi = resetRound: skor dan beruntun nol, lalu tendangan pertama terjadwal
   G.resetRound(g);
   assert.equal(g.score, 0);
+  assert.equal(g.streak, 0);
   assert.equal(g.saves + g.conceded, 0);
   assert.equal(g.roundResult, null);
   G.update(g, [], { rms: 0 }, 16);
   assert.equal(g.phase, 'waiting', 'tendangan pertama ronde baru terjadwal');
 }
 
-// Kebobolan MAX_CONCEDED sebelum skor WIN_SCORE = kalah
+// Tahan WIN_STREAK kali berturut-turut = menang walau skor belum WIN_SCORE;
+// kebobolan di tengah jalan mengulang hitungan dari 0
+{
+  const g = newRoundGame();
+  const plan = ['parry', 'parry', 'parry', 'goal', 'parry', 'parry', 'parry', 'parry', 'parry'];
+  plan.forEach((outcome, i) => {
+    playKick(g, outcome);
+    assert.equal(g.phase === 'result', i === plan.length - 1, `ronde selesai tepat di tendangan ke-${plan.length}`);
+  });
+  assert.equal(g.streak, G.ROUND.WIN_STREAK);
+  const ev = G.update(g, [], { rms: 0 }, G.ROUND.RESULT_DELAY_MS);
+  assert.deepEqual(ev[0].payload, { won: true, wonBy: 'streak', saves: 8, conceded: 1, score: 8 });
+}
+
+// Beruntun dan skor tercapai bersamaan: dihitung menang beruntun
+{
+  const g = newRoundGame();
+  // 5 + 4 tangkap = 17 (belum menang); tangkapan ke-5 membuat skor 20 dan beruntun 5 sekaligus
+  g.score = G.ROUND.WIN_SCORE - G.ROUND.WIN_STREAK * G.SCORE.CATCH;
+  for (let i = 0; i < G.ROUND.WIN_STREAK; i++) {
+    assert.notEqual(g.phase, 'result', `belum menang sebelum tangkapan ke-${i + 1}`);
+    playKick(g, 'catch');
+  }
+  assert.equal(g.score, G.ROUND.WIN_SCORE);
+  assert.equal(g.roundResult.wonBy, 'streak');
+}
+
+// Kebobolan MAX_CONCEDED sebelum menang = kalah
 {
   const g = newRoundGame();
   for (const outcome of ['catch', 'goal', 'parry', 'goal', 'catch']) playKick(g, outcome);
@@ -308,13 +338,13 @@ function newRoundGame() {
   assert.equal(g.phase, 'result');
   const ev = G.update(g, [], { rms: 0 }, G.ROUND.RESULT_DELAY_MS);
   assert.equal(ev[0]?.type, G.EVENTS.ROUND_END);
-  assert.deepEqual(ev[0].payload, { won: false, saves: 3, conceded: 3, score: 7 });
+  assert.deepEqual(ev[0].payload, { won: false, wonBy: null, saves: 3, conceded: 3, score: 7 });
 }
 
 // Tepisan yang membuat skor tembus WIN_SCORE: menang setelah bola selesai memantul
 {
   const g = newRoundGame();
-  for (const outcome of ['catch', 'catch', 'catch', 'catch', 'catch', 'catch', 'parry']) playKick(g, outcome); // 19
+  for (const outcome of ['catch', 'catch', 'catch', 'catch', 'goal', 'catch', 'catch', 'parry']) playKick(g, outcome); // 19
   assert.notEqual(g.phase, 'result');
   while (!g.ball.inHitZone) G.update(g, [], { rms: 0 }, 16);
   G.update(g, [hand(g.ball, 1.0, { vx: 0.5, vy: 0, speed: 0.5 })], { rms: 0 }, 16);
@@ -323,6 +353,38 @@ function newRoundGame() {
   assert.equal(g.phase, 'result');
   assert.equal(g.roundResult.won, true);
   assert.equal(g.roundResult.score, 20);
+}
+
+// ---- Hitung mundur: 3, 2, 1, MULAI! sebelum tendangan pertama ----
+{
+  const g = newRoundGame();
+  G.startCountdown(g);
+  const { FROM, STEP_MS, GO_MS } = G.COUNTDOWN;
+  const values = [];
+  let elapsed = 0;
+  while (g.phase === 'countdown') {
+    const ev = G.update(g, [], { rms: 0.4 }, 16);
+    elapsed += 16;
+    for (const e of ev) if (e.type === G.EVENTS.COUNTDOWN) values.push(e.payload.value);
+    assert.ok(!ev.some((e) => e.type === G.EVENTS.WHISTLE || e.type === G.EVENTS.KICK), 'tidak ada tendangan selama hitung mundur');
+  }
+  assert.deepEqual(values, [3, 2, 1, 0], 'tiap angka diumumkan sekali, lalu MULAI');
+  assert.ok(elapsed >= FROM * STEP_MS + GO_MS && elapsed < FROM * STEP_MS + GO_MS + 32, 'lama hitung mundur');
+  assert.equal(g.shoutsLeft, G.SHOUT.MAX_PER_ROUND, 'teriak saat hitung mundur tidak memakan jatah');
+  assert.equal(g.countdown, null);
+  G.update(g, [], { rms: 0 }, 16);
+  assert.equal(g.phase, 'waiting', 'tendangan pertama terjadwal setelah MULAI');
+
+  // Frame sangat lambat: MULAI tetap diumumkan sebelum hitungan selesai
+  G.resetRound(g);
+  G.startCountdown(g);
+  const slow = [];
+  for (let i = 0; i < 3; i++) {
+    for (const e of G.update(g, [], { rms: 0 }, 1500)) slow.push(e.payload?.value);
+  }
+  assert.equal(slow.at(-1), 0);
+  assert.equal(g.phase, 'idle');
+  console.log('OK: hitung mundur');
 }
 
 console.log(`OK:${kicks.length} tendangan, ${whistles.length} peluit, ${goals.length} kebobolan, C3/C4 lulus`);

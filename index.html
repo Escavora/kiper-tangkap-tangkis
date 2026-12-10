@@ -15,7 +15,7 @@
     <section class="stage">
       <!-- Video webcam mentah; disembunyikan, digambar ke canvas tiap frame -->
       <video id="webcam" playsinline muted></video>
-      <canvas id="game-canvas" width="854" height="480" role="img" aria-label="Arena permainan: kamera menampilkan tanganmu sebagai sarung kiper, bola ditendang dari kiri atau kanan"></canvas>
+      <canvas id="game-canvas" width="854" height="480" role="img" aria-label="Arena permainan: kamera menampilkan tanganmu sebagai sarung kiper, bola ditendang dari kiri, tengah, atau kanan"></canvas>
       <!-- Skor dan hasil ronde dibacakan di sini, karena HUD digambar di canvas -->
       <p id="game-status" class="sr-only" role="status" aria-live="polite"></p>
 
@@ -36,7 +36,7 @@
             <span class="move__text">Sarung membesar <span data-rule="shout-seconds">2</span> detik.</span>
           </li>
         </ul>
-        <p class="side__goal">Target <strong><span data-rule="win-score">20</span> poin</strong> sebelum kebobolan <span data-rule="max-conceded">3</span>×</p>
+        <p class="side__goal">Target <strong><span data-rule="win-score">20</span> poin</strong> atau <strong><span data-rule="win-streak">5</span>× beruntun</strong> sebelum kebobolan <span data-rule="max-conceded">3</span>×</p>
       </aside>
 
       <aside class="side side--right" aria-label="Jalannya pertandingan">
@@ -71,15 +71,20 @@
           <li class="how-to__step how-to__step--rule">
             <span class="how-to__icon" aria-hidden="true">🔊</span>
             <span class="how-to__name">Dengar peluit</span>
-            <span class="how-to__text">Peluit dari kiri atau kanan menandakan arah tendangan.</span>
+            <span class="how-to__text">Peluit dari kiri, tengah, atau kanan menandakan arah tendangan.</span>
           </li>
           <li class="how-to__step how-to__step--rule">
             <span class="how-to__icon" aria-hidden="true">🏆</span>
             <span class="how-to__name">Menang</span>
-            <span class="how-to__text">Kumpulkan <span data-rule="win-score">20</span> poin sebelum kebobolan <span data-rule="max-conceded">3</span>×.</span>
+            <span class="how-to__text">Kumpulkan <span data-rule="win-score">20</span> poin, atau tahan <span data-rule="win-streak">5</span>× berturut-turut.</span>
+          </li>
+          <li class="how-to__step how-to__step--rule">
+            <span class="how-to__icon" aria-hidden="true">🥅</span>
+            <span class="how-to__name">Kalah</span>
+            <span class="how-to__text">Kebobolan <span data-rule="max-conceded">3</span>×. Gol membuat beruntun kembali ke 0.</span>
           </li>
         </ol>
-        <p class="how-to__tips">Berdiri ±1 meter dari kamera sampai kedua tangan terlihat · tekan Kalibrasi sekali supaya genggaman terbaca pas</p>
+        <p class="how-to__tips">Berdiri ±1 meter dari kamera sampai kedua tangan terlihat. Tekan Kalibrasi sekali supaya genggaman terbaca pas.</p>
         <div class="how-to__go">
         <fieldset class="level">
           <legend class="level__title">Pilih level</legend>
@@ -87,7 +92,7 @@
           <label class="level__option"><input type="radio" name="level" value="medium"><span>Medium</span></label>
           <label class="level__option"><input type="radio" name="level" value="hard"><span>Hard</span></label>
         </fieldset>
-        <p class="how-to__start">Tekan <strong>Mulai</strong>, lalu izinkan kamera dan mikrofon</p>
+        <p class="how-to__start">Tekan <strong>Mulai</strong>, izinkan kamera dan mikrofon, lalu bersiap saat hitung mundur 3, 2, 1</p>
         <p id="start-error" class="how-to__error" role="alert" hidden></p>
         </div>
       </div>

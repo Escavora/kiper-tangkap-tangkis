@@ -764,14 +764,54 @@ function formatClock(ms) {
 }
 
 /**
+ * Hitungan mundur di tengah layar: angka 3, 2, 1 lalu "MULAI!".
+ * Tiap angka muncul membesar, mengecil ke ukuran asli, lalu memudar di akhir gilirannya.
+ * Dengan reduced-motion angka hanya berganti, tanpa animasi.
+ * Hanya memakai renderer.ctx.
+ * @param {{ctx: CanvasRenderingContext2D}} renderer
+ * @param {{value: number, stepMs: number, stepLengthMs: number}} countdown - value 0 =
+ *   "MULAI!"; stepMs: sudah berapa lama angka ini tampil; stepLengthMs: lama tampilnya
+ */
+export function drawCountdown(renderer, countdown) {
+  const { ctx } = renderer;
+  const { width, height } = ctx.canvas;
+  const isGo = countdown.value === 0;
+  const text = isGo ? 'MULAI!' : String(countdown.value);
+  const t = clamp01(countdown.stepMs / countdown.stepLengthMs);
+  const still = REDUCED_MOTION.matches;
+  const scale = still ? 1 : 1.4 - 0.4 * clamp01(t / 0.3);
+  const alpha = still ? 1 : 1 - clamp01((t - 0.75) / 0.25);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(width / 2, height / 2);
+  ctx.scale(scale, scale);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.font = display(isGo ? 110 : 180);
+  ctx.letterSpacing = '3px';
+  ctx.shadowColor = HUD_ACCENT;
+  ctx.shadowBlur = 28;
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = HUD_BG;
+  ctx.strokeText(text, 0, 0);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = isGo ? HUD_ACCENT : '#fff';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+/**
  * Skor (atas tengah), FPS dan latensi (kiri bawah), dan timer REC (kanan atas).
  * Arah peluit sengaja tidak digambar: pemain menebaknya dari bunyi peluit (stereo).
  * Hanya memakai renderer.ctx.
  * @param {{ctx: CanvasRenderingContext2D}} renderer
- * @param {{score: number, saves: number, conceded: number, shoutsLeft: number,
+ * @param {{score: number, streak: number, conceded: number, shoutsLeft: number,
  *   fps: number, latencyMs: number, recordingMs: number | null,
- *   round?: {winScore: number, maxConceded: number}}} hud - round: target ronde,
- *   ditampilkan di papan skor sebagai "/20" di petak skor dan "1/3" di kebobolan
+ *   round?: {winScore: number, winStreak: number, maxConceded: number}}} hud - round:
+ *   target ronde, ditampilkan di papan skor sebagai "/20" di petak skor, "2/5" di
+ *   beruntun, dan "1/3" di kebobolan
  */
 export function drawHud(renderer, hud) {
   const { ctx } = renderer;
@@ -840,7 +880,8 @@ function easeOutBounce(t) {
  * Di bawahnya tombol MAIN LAGI dan SELESAI (lihat getResultButtons).
  * Semua dihitung dari shownMs (tanpa state), jadi hanya memakai renderer.ctx.
  * @param {{ctx: CanvasRenderingContext2D}} renderer
- * @param {{won: boolean, score: number, winScore: number, saves: number, conceded: number,
+ * @param {{won: boolean, wonBy: 'score' | 'streak' | null, score: number, winScore: number,
+ *   winStreak: number, saves: number, conceded: number,
  *   maxConceded: number, shownMs: number,
  *   buttons: {shownMs: number, hoverId: string | null, progress: number} | null}} result -
  *   shownMs: sudah berapa lama hasil tampil; buttons: null sebelum tombol muncul,
@@ -927,6 +968,16 @@ function drawResultButtons(ctx, width, height, buttons) {
     ctx.fillText(b.key, 0, 18);
     ctx.restore();
   }
+  // Cara memilih tombol, di bawah tombol.
+  const [first] = getResultButtons(width, height);
+  ctx.font = display(17);
+  ctx.letterSpacing = '0.5px';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = HUD_BG;
+  ctx.strokeText('Tahan sarung di tombol atau klik', width / 2, first.y + first.h + 32);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillText('Tahan sarung di tombol atau klik', width / 2, first.y + first.h + 32);
   ctx.restore();
 }
 
@@ -1079,20 +1130,47 @@ function drawResultText(ctx, width, height, age, result) {
   ctx.font = display(24);
   ctx.letterSpacing = '0.5px';
   ctx.lineWidth = 6;
-  const summary = `Skor ${result.score}/${result.winScore} · Menahan ${result.saves} · Kebobolan ${result.conceded}`;
-  ctx.strokeText(summary, cx, cy + 34);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(summary, cx, cy + 34);
+  // Angka-angka ronde dipisah jarak lebar, tanpa tanda pemisah.
+  drawSpacedText(ctx, [
+    `Skor ${result.score}/${result.winScore}`,
+    `Menahan ${result.saves}`,
+    `Kebobolan ${result.conceded}`,
+  ], cx, cy + 34, 44, '#fff');
 
+  // Menang: sebutkan caranya. Kalah: ingatkan aturan menang.
   ctx.font = display(17);
+  ctx.letterSpacing = '0.5px';
   ctx.lineWidth = 4;
-  const hint = result.won
-    ? 'Tahan sarung di tombol, atau klik'
-    : `Kumpulkan ${result.winScore} poin sebelum kebobolan ${result.maxConceded}× · tahan sarung di tombol, atau klik`;
-  ctx.strokeText(hint, cx, cy + 68);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-  ctx.fillText(hint, cx, cy + 68);
+  const reasons = {
+    streak: `Menang lewat ${result.winStreak}× tahan beruntun`,
+    score: `Menang lewat skor ${result.winScore}`,
+  };
+  const note = result.won
+    ? reasons[result.wonBy]
+    : `Raih ${result.winScore} poin atau ${result.winStreak}× beruntun sebelum kebobolan ${result.maxConceded}×`;
+  ctx.textAlign = 'center';
+  ctx.strokeText(note, cx, cy + 68);
+  ctx.fillStyle = result.won ? HUD_ACCENT : 'rgba(255, 255, 255, 0.85)';
+  ctx.fillText(note, cx, cy + 68);
   ctx.globalAlpha = 1;
+}
+
+/**
+ * Beberapa teks dalam satu baris, rata tengah di cx, dipisah jarak `gap` piksel.
+ * Memakai font dan lineWidth yang sedang aktif di ctx.
+ */
+function drawSpacedText(ctx, parts, cx, y, gap, color) {
+  const widths = parts.map((part) => ctx.measureText(part).width);
+  const total = widths.reduce((sum, w) => sum + w, 0) + gap * (parts.length - 1);
+  let x = cx - total / 2;
+  ctx.textAlign = 'left';
+  parts.forEach((part, i) => {
+    ctx.strokeText(part, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(part, x, y);
+    x += widths[i] + gap;
+  });
+  ctx.textAlign = 'center';
 }
 
 /**
@@ -1126,9 +1204,10 @@ function drawScoreboard(ctx, renderer, hud, width, now) {
   const scoreW = Math.max(measureNumber(score, 38), 22);
   const targetW = target ? 3 + measureNumber(target, 20) : 0;
   const tileW = pad + skorLabel + labelGap + scoreW + targetW + pad;
+  const streak = hud.round ? `${hud.streak}/${hud.round.winStreak}` : String(hud.streak);
   const conceded = hud.round ? `${hud.conceded}/${hud.round.maxConceded}` : String(hud.conceded);
   const stats = [
-    ['SELAMAT', String(hud.saves)],
+    ['BERUNTUN', streak],
     ['KEBOBOLAN', conceded],
   ].map(([label, value]) => ({ label, value, lw: measureLabel(label), vw: measureNumber(value, 26) }));
   const pipR = 5;

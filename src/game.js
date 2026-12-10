@@ -77,12 +77,20 @@ export const CURVE_AT = { min: 0.35, max: 0.55 };
 export const BALL_PATH = { startScale: 0.2, startY: 0.45 };
 
 /**
- * Ronde berjalan sampai skor mencapai WIN_SCORE (menang) atau kebobolan
- * MAX_CONCEDED kali (kalah). Hasil muncul RESULT_DELAY_MS setelah bola terakhir
+ * Ronde berjalan sampai pemain menang atau kalah:
+ * - menang kalau skor mencapai WIN_SCORE, atau menahan bola (tangkap/tepis) WIN_STREAK kali
+ *   berturut-turut tanpa kebobolan, mana yang lebih dulu;
+ * - kalah kalau kebobolan MAX_CONCEDED kali. Kebobolan juga mereset beruntun ke 0. Hasil muncul RESULT_DELAY_MS setelah bola terakhir
  * (supaya animasi dan bunyinya selesai), lalu game menunggu pemain memilih Main lagi
  * (resetRound) atau Selesai; pilihannya diatur main.js.
  */
-export const ROUND = { WIN_SCORE: 20, MAX_CONCEDED: 3, RESULT_DELAY_MS: 1200 };
+export const ROUND = { WIN_SCORE: 20, WIN_STREAK: 5, MAX_CONCEDED: 3, RESULT_DELAY_MS: 1200 };
+
+/**
+ * Hitungan mundur sebelum tendangan pertama tiap ronde: FROM, ..., 1 (STEP_MS per angka),
+ * lalu "MULAI!" selama GO_MS. Memberi pemain waktu berdiri di posisi dan mengangkat tangan.
+ */
+export const COUNTDOWN = { FROM: 3, STEP_MS: 1000, GO_MS: 600 };
 
 const randomIn = ({ min, max }) => min + Math.random() * (max - min);
 
@@ -95,6 +103,8 @@ export const EVENTS = {
   SHOUT: 'shout',
   GOAL: 'goal',
   ROUND_END: 'roundEnd',
+  /** payload.value: angka yang baru tampil (FROM..1), 0 = "MULAI!". */
+  COUNTDOWN: 'countdown',
 };
 
 /**
@@ -106,8 +116,10 @@ export function createGame() {
     /** Jumlah penyelamatan (diisi C3) dan kebobolan, untuk HUD. */
     saves: 0,
     conceded: 0,
+    /** Penyelamatan berturut-turut sejak kebobolan terakhir; menang di ROUND.WIN_STREAK. */
+    streak: 0,
     shoutsLeft: SHOUT.MAX_PER_ROUND,
-    /** 'idle' (belum ada jadwal) | 'waiting' (sebelum tendangan) | 'flying' (bola melayang)
+    /** 'countdown' (hitung mundur awal ronde) | 'idle' (belum ada jadwal) | 'waiting' (sebelum tendangan) | 'flying' (bola melayang)
      *  | 'deflect' (bola memantul setelah ditepis) | 'result' (ronde selesai, hasil tampil) */
     phase: 'idle',
     /** Batas per pemain, diisi calibrate() (A5). */
@@ -131,8 +143,10 @@ export function createGame() {
     shoutCooldownMs: 0,
     /** Bola yang ditepis: { vx, vy, msLeft } selama phase 'deflect'. */
     deflect: null,
-    /** Hasil ronde selama phase 'result': { won, saves, conceded, score, elapsedMs, shown }. */
+    /** Hasil ronde selama phase 'result': { won, wonBy, saves, conceded, score, elapsedMs, shown }. */
     roundResult: null,
+    /** Hitungan mundur selama phase 'countdown': { elapsedMs, value } (value = angka tampil). */
+    countdown: null,
   };
 }
 
@@ -265,6 +279,7 @@ function checkSave(game, hands) {
   if (clamped || gripped) {
     game.score += SCORE.CATCH;
     game.saves += 1;
+    game.streak += 1;
     const holders = clamped ? near : near.filter((hand) => !open(hand));
     return { type: EVENTS.CATCH, payload: { ...origin, points: SCORE.CATCH, hands: centers(holders) } };
   }
@@ -285,6 +300,7 @@ function checkSave(game, hands) {
 
   game.score += SCORE.PARRY;
   game.saves += 1;
+  game.streak += 1;
   game.phase = 'deflect';
   game.deflect = { vx, vy, msLeft: DEFLECT_MS };
   ball.inHitZone = false;
@@ -293,11 +309,24 @@ function checkSave(game, hands) {
 }
 
 /**
- * Setelah satu tendangan selesai: tutup ronde kalau skor sudah ROUND.WIN_SCORE atau
- * kebobolan sudah ROUND.MAX_CONCEDED, selain itu jadwalkan tendangan berikutnya.
+ * Cara pemain memenangkan ronde, kalau sudah menang.
+ * @param {object} game
+ * @returns {'streak' | 'score' | null} 'streak' kalau beruntun ROUND.WIN_STREAK,
+ *   'score' kalau skor ROUND.WIN_SCORE (beruntun didahulukan kalau keduanya tercapai)
+ */
+export function getWinReason(game) {
+  if (game.streak >= ROUND.WIN_STREAK) return 'streak';
+  if (game.score >= ROUND.WIN_SCORE) return 'score';
+  return null;
+}
+
+/**
+ * Setelah satu tendangan selesai: tutup ronde kalau pemain sudah menang (getWinReason)
+ * atau kebobolan sudah ROUND.MAX_CONCEDED, selain itu jadwalkan tendangan berikutnya.
  */
 function finishKick(game) {
-  const won = game.score >= ROUND.WIN_SCORE;
+  const wonBy = getWinReason(game);
+  const won = wonBy !== null;
   if (!won && game.conceded < ROUND.MAX_CONCEDED) {
     scheduleKick(game, game.canvas.width, game.canvas.height);
     return;
@@ -307,6 +336,7 @@ function finishKick(game) {
   game.deflect = null;
   game.roundResult = {
     won,
+    wonBy,
     saves: game.saves,
     conceded: game.conceded,
     score: game.score,
@@ -315,14 +345,50 @@ function finishKick(game) {
   };
 }
 
+/**
+ * Memulai hitungan mundur; tendangan pertama baru dijadwalkan setelah "MULAI!".
+ * Dipanggil main.js saat Mulai dan Main lagi (setelah resetRound).
+ * @param {object} game
+ */
+export function startCountdown(game) {
+  game.phase = 'countdown';
+  game.countdown = { elapsedMs: 0, value: null };
+}
+
+/**
+ * Angka hitung mundur pada waktu tertentu.
+ * @param {number} elapsedMs - waktu sejak hitungan mulai
+ * @returns {number} COUNTDOWN.FROM..1, atau 0 untuk "MULAI!"
+ */
+export function getCountdownValue(elapsedMs) {
+  return Math.max(0, COUNTDOWN.FROM - Math.floor(elapsedMs / COUNTDOWN.STEP_MS));
+}
+
+/** Phase 'countdown': umumkan tiap angka baru, lalu lanjut ke jadwal tendangan pertama. */
+function updateCountdown(game, dt, events) {
+  const countdown = game.countdown;
+  const announce = (value) => {
+    if (value === countdown.value) return;
+    countdown.value = value;
+    events.push({ type: EVENTS.COUNTDOWN, payload: { value } });
+  };
+  announce(getCountdownValue(countdown.elapsedMs));
+  countdown.elapsedMs += dt;
+  if (countdown.elapsedMs < COUNTDOWN.FROM * COUNTDOWN.STEP_MS + COUNTDOWN.GO_MS) return;
+  // Frame yang sangat lambat bisa melompati "MULAI!"; tetap diumumkan sebelum selesai.
+  announce(0);
+  game.countdown = null;
+  game.phase = 'idle';
+}
+
 /** Phase 'result': umumkan hasil setelah jeda, lalu tunggu sampai resetRound dipanggil. */
 function updateResult(game, dt, events) {
   const result = game.roundResult;
   result.elapsedMs += dt;
   if (!result.shown && result.elapsedMs >= ROUND.RESULT_DELAY_MS) {
     result.shown = true;
-    const { won, saves, conceded, score } = result;
-    events.push({ type: EVENTS.ROUND_END, payload: { won, saves, conceded, score } });
+    const { won, wonBy, saves, conceded, score } = result;
+    events.push({ type: EVENTS.ROUND_END, payload: { won, wonBy, saves, conceded, score } });
   }
 }
 
@@ -351,6 +417,12 @@ export function update(game, hands, audio, dt) {
   // Selama hasil tampil tidak ada tendangan, dan teriakan tidak memakan jatah.
   if (game.phase === 'result') {
     updateResult(game, dt, events);
+    return events;
+  }
+
+  // Selama hitung mundur belum ada tendangan, dan teriakan tidak memakan jatah.
+  if (game.phase === 'countdown') {
+    updateCountdown(game, dt, events);
     return events;
   }
 
@@ -414,6 +486,7 @@ export function update(game, hands, audio, dt) {
     ball.active = false;
     ball.inHitZone = false;
     game.conceded += 1;
+    game.streak = 0;
     events.push({ type: EVENTS.GOAL, payload: { side: ball.x < width / 2 ? 'left' : 'right' } });
     finishKick(game);
   }
@@ -421,11 +494,12 @@ export function update(game, hands, audio, dt) {
   return events;
 }
 
-/** Mereset skor dan jatah teriak untuk ronde baru. */
+/** Mereset skor, beruntun, dan jatah teriak untuk ronde baru. */
 export function resetRound(game) {
   game.score = 0;
   game.saves = 0;
   game.conceded = 0;
+  game.streak = 0;
   game.shoutsLeft = SHOUT.MAX_PER_ROUND;
   game.phase = 'idle';
   game.kick = null;
@@ -437,5 +511,6 @@ export function resetRound(game) {
   game.shoutCooldownMs = 0;
   game.deflect = null;
   game.roundResult = null;
+  game.countdown = null;
   game.ball = { x: 0, y: 0, scale: 0, active: false, inHitZone: false };
 }

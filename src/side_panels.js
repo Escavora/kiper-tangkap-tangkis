@@ -81,15 +81,16 @@ export function createSidePanels({ stage }) {
      * Event game yang relevan untuk panel.
      * @param {string} type - 'catch' | 'parry' | 'goal' | 'shout'
      * @param {number} score - skor setelah event
+     * @param {number} gameStreak - beruntun dari game (sama dengan hitungan menang ronde)
      * @param {number} [points]
      */
-    onEvent(type, score, points) {
+    onEvent(type, score, gameStreak, points) {
       if (type === 'shout') {
         flash('shout');
         return;
       }
       flash(type);
-      state.streak = type === 'goal' ? 0 : state.streak + 1;
+      state.streak = gameStreak;
       streak.textContent = state.streak;
       addLog(type, type === 'goal' ? '✕' : `+${points}`);
       if (score > state.best) {
