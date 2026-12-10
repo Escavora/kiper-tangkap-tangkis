@@ -1,78 +1,166 @@
+**Main sekarang:** https://kiper-tangkap-tangkis.vercel.app (cadangan: https://escavora.github.io/kiper-tangkap-tangkis/)
+
 # Kiper Tangkap-Tangkis
 
-Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarung kiper virtual yang mengikuti tangan: buka telapak lalu genggam untuk **menangkap**, atau ayunkan tangan untuk **menepis**. Peluit dari kiri, tengah, atau kanan memberi petunjuk arah tendangan.
+> Tugas Besar Sistem Teknologi Multimedia: Aplikasi Filter Interaktif (IF25-40305)
 
-> Tugas Besar Sistem Teknologi Multimedia — Aplikasi Filter Interaktif (IF25-40305)
+Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarung kiper virtual yang mengikuti tangan: buka telapak lalu genggam untuk **menangkap**, atau ayunkan tangan untuk **menepis**. Peluit dari kiri, tengah, atau kanan memberi petunjuk arah tendangan, dan teriakan keras membuat sarung membesar sebentar.
 
-**Demo:** https://kiper-tangkap-tangkis.vercel.app (cadangan: https://escavora.github.io/kiper-tangkap-tangkis/)
+_TODO: tambahkan GIF demo, misalnya `docs/demo.gif`, lalu tampilkan di sini dengan `![Demo Kiper Tangkap-Tangkis](docs/demo.gif)`._
 
-## Fitur & Efek
+## Daftar Isi
+
+- [Anggota Kelompok](#anggota-kelompok)
+- [Cara Main](#cara-main)
+- [Menjalankan Secara Lokal](#menjalankan-secara-lokal)
+- [Fitur dan Efek](#fitur-dan-efek)
+- [Rancangan Pipeline](#rancangan-pipeline)
+- [Performa](#performa)
+- [Logbook](#logbook)
+- [Keterbatasan](#keterbatasan)
+- [Bagian yang Dibantu AI](#bagian-yang-dibantu-ai)
+- [Sumber Aset](#sumber-aset)
+- [Privasi](#privasi)
+- [Teknologi](#teknologi)
+- [Struktur Project](#struktur-project)
+
+## Anggota Kelompok
+
+| Bagian | Nama | NIM | GitHub | Tugas utama |
+|--------|------|-----|--------|-------------|
+| A. Vision & Integrasi | Mohd. Musyaffa Alief Athallah | 123140184 | [@Escavora](https://github.com/Escavora) | Webcam dan mikrofon, deteksi tangan (MediaPipe), game loop, FPS dan latensi, kalibrasi, HUD dan panel debug, deploy |
+| B. Audio & Rekaman | Elfa Noviana Sari | 123140066 | [@ElfaNovianaa](https://github.com/ElfaNovianaa) | Deteksi teriakan, gema, peluit stereo, bunyi tangkap/tepis, sorak gol, bunyi menang/kalah dan hitung mundur, rekam video bersuara |
+| C. Game & Visual | Romualdus Hary Prabowo | 123140083 | [@RomualdusHaryPrabowo](https://github.com/RomualdusHaryPrabowo) | Aturan game, tangkap dan tepis, power-up teriak, gambar sarung, bola, dan gawang, partikel dan efek layar, tampilan halaman |
+
+Rincian tugas ada di [`referensi/pembagian-tugas-tim.pdf`](referensi/pembagian-tugas-tim.pdf).
+
+## Cara Main
+
+1. Pilih level **Easy**, **Medium**, atau **Hard** di layar cara main, lalu tekan **Mulai** dan izinkan kamera serta mikrofon. Makin tinggi level, bola makin cepat dan makin sering berbelok.
+2. Berdiri sekitar 1 meter dari kamera sampai kedua tangan terlihat. Tekan **Kalibrasi** sekali supaya genggaman terbaca pas.
+3. Setiap ronde diawali hitung mundur **3, 2, 1, MULAI!**
+4. Dengarkan peluit untuk menebak arah tendangan, lalu hadang bola saat lingkaran target muncul:
+   - **Tangkap (+3):** buka telapak, lalu genggam saat bola sampai di sarung, atau jepit bola dengan dua tangan.
+   - **Tepis (+1):** ayunkan tangan cepat menyapu bola.
+   - **Teriak:** sarung membesar 2 detik, maksimal 3× per ronde.
+5. **Menang** kalau skor mencapai **20 poin**, **atau** menahan bola **5× berturut-turut**, mana yang lebih dulu. Kebobolan mengulang hitungan beruntun dari 0, tapi skor tidak berkurang.
+6. **Kalah** kalau kebobolan **3×** dalam satu ronde.
+7. Di layar hasil, pilih **Main lagi** (level sama) atau **Selesai** (kembali ke layar cara main) dengan menahan sarung di tombol, klik, atau Enter/Esc.
+
+_TODO: tambahkan diagram alur permainan_
+
+## Menjalankan Secara Lokal
+
+Project ini berupa halaman web statis tanpa proses build dan tanpa dependensi yang perlu dipasang. Library MediaPipe dan modelnya dimuat dari internet saat halaman dibuka, jadi tetap butuh koneksi internet.
+
+Webcam dan mikrofon hanya bisa diakses lewat `localhost` atau HTTPS, jadi jalankan lewat server lokal dari folder project:
+
+```bash
+# pilih salah satu
+python -m http.server 8000
+npx serve .
+```
+
+Lalu buka `http://localhost:8000` (atau port yang ditampilkan) dan izinkan akses kamera serta mikrofon.
+
+## Fitur dan Efek
 
 | No | Pemicu | Efek |
 |----|--------|------|
 | 1 | Posisi telapak tangan | Sarung kiper menempel dan berputar mengikuti tangan |
-| 2 | Buka lalu genggam ≤ 300 ms | Bola tertangkap + bunyi "dug" + skor +3 |
-| 3 | Ayunan cepat atau kepalan | Bola terpental + partikel rumput + bunyi "plak" + skor +1 |
-| 4 | Teriakan (maks. 3× per ronde) | Sarung membesar 2 detik + gema stadion |
+| 2 | Buka lalu genggam ≤ 300 ms | Bola tertangkap, bunyi "dug", skor +3 |
+| 3 | Ayunan cepat atau kepalan | Bola terpental, partikel rumput, bunyi "plak", skor +1 |
+| 4 | Teriakan (maks. 3× per ronde) | Sarung membesar 2 detik, gema stadion |
 | 5 | Arah tendangan | Peluit dari kiri, tengah, atau kanan sesuai sasaran bola (stereo panning) |
-| 6 | Bola lolos | Jaring bergetar + layar bergoyang + sorak penonton |
+| 6 | Bola lolos | Jaring bergetar, layar bergoyang, sorak penonton |
+| 7 | Awal ronde | Hitung mundur 3, 2, 1, MULAI! dengan bunyi "tit" |
+| 8 | Ronde selesai | Layar MENANG atau KALAH dengan bunyi menang/kalah |
 
-Fitur pendukung: kalibrasi tangan, overlay FPS & latensi, panel debug, serta rekam dan unduh video bersuara (`.webm`).
+Fitur pendukung: pilihan level, kalibrasi tangan, overlay FPS dan latensi, panel debug, panel samping (gerakan, rekor, beruntun, riwayat tendangan), serta rekam dan unduh video bersuara (`.webm`).
 
-## Aturan Main
+## Rancangan Pipeline
 
-1. Pilih level **Easy**, **Medium**, atau **Hard** di layar cara main, lalu tekan **Mulai**. Makin tinggi level, bola makin cepat dan makin sering berbelok.
-2. Setiap ronde diawali hitung mundur **3, 2, 1, MULAI!**
-3. **Menang** kalau skor mencapai **20 poin**, **atau** berhasil menahan bola (tangkap atau tepis) **5× berturut-turut** tanpa kebobolan, mana yang lebih dulu.
-4. **Kebobolan** mengulang hitungan beruntun dari 0, tapi skor tidak berkurang.
-5. **Kalah** kalau kebobolan **3×** dalam satu ronde.
-6. Di layar hasil, pilih **Main lagi** (level sama) atau **Selesai** (kembali ke layar cara main) dengan menahan sarung di tombol, klik, atau Enter/Esc.
+_TODO: tambahkan diagram pipeline (`docs/pipeline.png`)._
+
+_TODO: tulis alasan rancangan pipeline_
+
+## Performa
+
+_TODO: isi dari hasil uji (angka FPS dan latensi terlihat di pojok kiri bawah layar game)._
+
+| Perangkat | Browser | FPS rata-rata | Latensi rata-rata |
+|-----------|---------|---------------|-------------------|
+| _TODO_ | _TODO_ | _TODO_ | _TODO_ ms |
+
+## Logbook
+
+- [Mohd. Musyaffa Alief Athallah (@Escavora)](logbook/Escavora.md)
+- [Elfa Noviana Sari (@ElfaNovianaa)](logbook/ElfaNovianaa.md)
+- [Romualdus Hary Prabowo (@RomualdusHaryPrabowo)](logbook/RomualdusHaryPrabowo.md)
+
+Riwayat perubahan lengkap ada di [`CHANGELOG.md`](CHANGELOG.md).
+
+## Keterbatasan
+
+_Draf dari catatan di repo, perlu dicek dan dilengkapi kelompok._
+
+- Deteksi tangan memakai satu titik di tengah telapak, dan ayunan yang terlalu cepat membuat gambar tangan buram sehingga posisi tangan bisa hilang sesaat.
+- Library dan model MediaPipe dimuat dari internet, jadi game tidak bisa dimainkan tanpa koneksi.
+- Arah peluit paling jelas terdengar dengan headphone. Di speaker laptop yang kiri-kanannya berdekatan, beda kiri, tengah, dan kanan kurang terasa.
+- Peluit mengikuti sasaran awal bola. Di level Medium dan Hard bola bisa berbelok, sehingga arah peluit tidak selalu sama dengan arah akhir bola.
+- Rekaman `.webm` dari Chrome tidak menyimpan durasi, jadi videonya tidak bisa digeser (seek) di beberapa pemutar.
+
+## Bagian yang Dibantu AI
+
+_TODO: tulis sendiri bagian mana saja yang dibantu AI dan bagaimana hasilnya dicek._
+
+## Sumber Aset
+
+| Aset | Sumber | Lisensi |
+|------|--------|---------|
+| Sorak penonton (`assets/audio/sorak_gol.mp3`) | ["goalloop.wav" oleh huubjeroen](https://freesound.org/people/huubjeroen/sounds/113698/), diubah ke MP3 | CC0 |
+| Bunyi menang (`assets/audio/menang.mp3`) | ["8-Bit Level Complete" oleh Qvantor](https://freesound.org/people/Qvantor/sounds/878321/), diubah ke MP3 | CC0 |
+| Bunyi kalah (`assets/audio/kalah.mp3`) | ["8-bit Game Over Sound/Tune" oleh EVRetro](https://freesound.org/people/EVRetro/sounds/533034/), diubah ke MP3 | CC0 |
+| Bunyi tangkap, tepis, peluit, gema, hitung mundur | Dibuat sendiri dengan Web Audio API | – |
+| Huruf judul dan HUD (`assets/fonts/`) | Big Shoulders Display 800, subset latin | SIL Open Font License |
+| Sarung, bola, dan gawang (`assets/sprites/`) | _TODO: sumber gambar_ | _TODO_ |
+| Library deteksi tangan dan pemotongan orang | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) 1.2.3 lewat jsDelivr, model Hand Landmarker dan Selfie Segmenter dari Google | Apache 2.0 |
+
+## Privasi
+
+- Gambar kamera dan suara mikrofon diproses langsung di browser pemain. Tidak ada frame atau suara yang dikirim ke server.
+- Dari internet, halaman hanya mengunduh library dan model MediaPipe. Data pemain tidak ikut terkirim.
+- Rekaman video hanya dibuat kalau pemain menekan **Rekam**, dan hasilnya hanya diunduh ke perangkat pemain, tidak diunggah ke mana pun.
+- Yang disimpan di browser (localStorage) hanya angka rekor skor.
 
 ## Teknologi
 
-- [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) — Hand Landmarker
-- Web Audio API — analisis volume, efek gema, stereo panning, SFX
-- Canvas 2D — rendering efek visual
-- MediaRecorder — rekaman video bersuara
-
-## Menjalankan Secara Lokal
-
-Webcam dan mikrofon hanya bisa diakses lewat `localhost` atau HTTPS, jadi jalankan lewat server lokal:
-
-```bash
-# pilih salah satu
-npx serve .
-python -m http.server 8000
-```
-
-Lalu buka `http://localhost:8000` (atau port yang ditampilkan) dan izinkan akses kamera serta mikrofon.
+- [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker): Hand Landmarker untuk deteksi tangan, Image Segmenter untuk memisahkan pemain dari latar
+- Web Audio API: analisis volume, efek gema, stereo panning, dan bunyi efek
+- Canvas 2D: rendering efek visual
+- MediaRecorder: rekaman video bersuara
 
 ## Struktur Project
 
 ```
 .
 ├── index.html
-├── css/
-│   └── style.css
+├── css/style.css
 ├── assets/
-│   ├── sprites/        # sprite sarung, bola, gawang
-│   └── audio/          # sampel suara (sorak penonton, dll.)
-└── src/
-    ├── main.js         # game loop, FPS & latensi
-    ├── capture.js      # akses webcam + mikrofon
-    ├── landmark.js     # Hand Landmarker + helper tangan
-    ├── audio_fx.js     # analisis volume + efek audio
-    ├── video_fx.js     # rendering sprite, partikel, overlay
-    ├── recorder.js     # rekam & unduh .webm
-    └── game.js         # aturan permainan & skor
+│   ├── audio/          # sorak penonton, bunyi menang dan kalah
+│   ├── fonts/          # huruf judul dan HUD
+│   └── sprites/        # sarung, bola, gawang
+├── src/
+│   ├── main.js         # game loop, FPS dan latensi, menyambungkan semua modul
+│   ├── capture.js      # akses webcam dan mikrofon
+│   ├── landmark.js     # Hand Landmarker dan pelacak tangan
+│   ├── game.js         # aturan permainan, skor, ronde, hitung mundur
+│   ├── audio_fx.js     # analisis volume dan efek audio
+│   ├── video_fx.js     # sprite, partikel, HUD, layar hasil
+│   ├── side_panels.js  # panel samping: gerakan, rekor, beruntun
+│   └── recorder.js     # rekam dan unduh .webm
+├── tests/              # test logika (Node.js) dan halaman tes audio/render
+├── docs/               # diagram, rencana fitur, catatan diskusi
+├── logbook/            # logbook tiap anggota
+└── referensi/          # spesifikasi tugas dan pembagian tugas tim
 ```
-
-## Rancangan Pipeline
-
-_TODO: tulis dengan kata-kata kelompok sendiri, beserta diagram alur._
-
-## Anggota Kelompok
-
-| Nama | NIM |
-|------|-----|
-| _TODO_ | _TODO_ |
