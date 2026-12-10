@@ -34,13 +34,14 @@ goals.forEach((g, i) => {
   assert.ok(flight >= min - FRAME * 2 && flight <= max + FRAME * 2, `terbang ${flight}ms`);
 });
 
-// Tempo dan tinggi sasaran diacak, dan bola berakhir tepat di sasaran
+// Tempo dan tinggi sasaran diacak, dan bola berakhir tepat di sasaran (atau sasaran belokan)
 const durations = new Set();
 const directions = new Set();
 for (let i = 0; i < 200; i++) {
   const g = G.createGame();
   G.scheduleKick(g, 640, 480);
-  const { durationMs, targetX, targetY } = g.kick;
+  const { durationMs, targetY } = g.kick;
+  const targetX = g.kick.curve?.targetX ?? g.kick.targetX;
   durations.add(durationMs);
   directions.add(targetY < 480 * G.BALL_PATH.startY ? 'atas' : 'bawah');
   assert.ok(durationMs >= G.BALL_FLIGHT_MS.min && durationMs <= G.BALL_FLIGHT_MS.max);
@@ -336,7 +337,12 @@ console.log(`OK:${kicks.length} tendangan, ${whistles.length} peluit, ${goals.le
       G.scheduleKick(g, 854, 480);
       assert.ok(g.kick.durationMs >= flightMs.min && g.kick.durationMs <= flightMs.max, `${name}: lama terbang`);
       assert.ok(g.waitMs >= kickDelayMs.min && g.waitMs <= kickDelayMs.max, `${name}: jeda`);
-      if (name === 'easy') assert.equal(g.kick.curve, null, 'easy tidak berbelok');
+      const { curve, targetX } = g.kick;
+      if (curve) {
+        assert.ok(curve.atT >= G.CURVE_AT.min && curve.atT <= G.CURVE_AT.max, `${name}: titik belok`);
+        const toward = targetX < 854 / 2 ? 1 : -1;
+        assert.ok((curve.targetX - targetX) * toward >= 0, `${name}: belok ke sisi seberang`);
+      }
     }
   }
   // Jeda tercepat tetap memberi waktu untuk peluit

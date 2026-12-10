@@ -60,12 +60,12 @@ export const TARGET_Y_RANGE = { min: 0.15, max: 0.75 };
 export const BALL_FLIGHT_MS = { min: 1500, max: 2300 };
 
 /**
- * Tingkat kesulitan, dipilih sebelum main. easy = perilaku awal game.
+ * Tingkat kesulitan, dipilih sebelum main. Kecepatan easy = perilaku awal game.
  * curveChance: peluang bola berbelok sekali di tengah lintasan;
  * curveX: jauh beloknya (pecahan lebar canvas), selalu ke arah sisi seberang.
  */
 export const LEVELS = {
-  easy: { flightMs: BALL_FLIGHT_MS, kickDelayMs: KICK_DELAY_MS, curveChance: 0, curveX: 0 },
+  easy: { flightMs: BALL_FLIGHT_MS, kickDelayMs: KICK_DELAY_MS, curveChance: 0.15, curveX: 0.15 },
   medium: { flightMs: { min: 1100, max: 1700 }, kickDelayMs: { min: 1200, max: 2800 }, curveChance: 0.4, curveX: 0.2 },
   hard: { flightMs: { min: 800, max: 1200 }, kickDelayMs: { min: 1000, max: 2000 }, curveChance: 0.8, curveX: 0.35 },
 };
