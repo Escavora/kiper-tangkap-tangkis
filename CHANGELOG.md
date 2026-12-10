@@ -161,6 +161,7 @@ How to update:
 
 ### Fixed
 
+- `2026-12-10 21:02 WIB` — Moves and match side panels now also appear on 14-inch laptops with display scaling (94658b5, @Escavora)
 - `2026-12-10 14:26 WIB` — Hint and label text no longer shrinks below 16px on short screens, and its lines are spaced more loosely (1c3417c, @Escavora)
 - `2026-12-10 14:26 WIB` — Buttons and level options are at least 44px tall, so they are easier to tap on touch screens (ef45ddc, @Escavora)
 - `2026-12-09 23:10 WIB` — The game view fits the window: the page is exactly one screen tall
