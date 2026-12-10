@@ -161,6 +161,7 @@ How to update:
 
 ### Fixed
 
+- `2026-12-10 21:15 WIB` — Side panels fit on any screen: the game view shrinks a little to make room, and panel text scales with the panel width (0f3bb18, @ElfaNovianaa)
 - `2026-12-10 21:02 WIB` — Moves and match side panels now also appear on 14-inch laptops with display scaling (94658b5, @Escavora)
 - `2026-12-10 14:26 WIB` — Hint and label text no longer shrinks below 16px on short screens, and its lines are spaced more loosely (1c3417c, @Escavora)
 - `2026-12-10 14:26 WIB` — Buttons and level options are at least 44px tall, so they are easier to tap on touch screens (ef45ddc, @Escavora)
