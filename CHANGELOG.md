@@ -27,6 +27,7 @@ How to update:
 
 ### Added
 
+- `2026-12-10 22:29 WIB` — Every round starts with a 3, 2, 1, MULAI! countdown so players can get into position before the first kick; no kick comes and shouts are not used up until it ends, and screen readers hear the numbers (8677d31, @ElfaNovianaa)
 - `2026-12-10 22:28 WIB` — Countdown beep: a short tone on each number and a higher, longer one on MULAI, synthesized without a new audio file (51b4e61, @ElfaNovianaa)
 - `2026-12-10 14:44 WIB` — The how-to screen lifts away like a curtain at kick-off and drops back after Selesai; Mulai pulses while loading, level options ease between states, and errors slide in (fades only with reduced motion) (3ebb66b, @Escavora)
 - `2026-12-10 14:25 WIB` — Screen readers now hear the game: the canvas has a name, and catches, parries, goals, and the round result are spoken with the score (b76f6b1, @Escavora)
@@ -136,6 +137,7 @@ How to update:
 
 ### Changed
 
+- `2026-12-10 22:29 WIB` — A round can now also be won by saving 5 kicks in a row, besides reaching 20 points; a goal resets the streak. The score bar shows BERUNTUN instead of SELAMAT, the how-to screen has separate win and lose cards and mentions the center whistle, and the result screen says how the round was won (8677d31, @ElfaNovianaa)
 - `2026-12-10 14:35 WIB` — The how-to screen puts the three moves first and shows the whistle and win rules as lighter rows below them; on phones the cards become compact rows (3f1671d, @Escavora)
 - `2026-12-10 14:27 WIB` — A camera or microphone problem now shows a message on the how-to screen that says what went wrong and how to fix it, instead of a pop-up (37de1bc, @Escavora)
 - `2026-12-10 14:26 WIB` — With reduced motion turned on, the screen and net no longer shake and the lose screen and win rays stop pulsing and spinning (9b584ed, @Escavora)
