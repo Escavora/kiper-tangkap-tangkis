@@ -133,6 +133,7 @@ How to update:
 
 ### Changed
 
+- `2026-12-10 14:15 WIB` — Easy level now has an occasional small fake-out swerve too (6075734, @Escavora)
 - `2026-12-09 23:06 WIB` — A quieter shout now grows the gloves: the shout threshold is
   lowered from 0.15 to 0.10 (87ef879, @ElfaNovianaa)
 - `2026-12-09 21:17 WIB` — Goal is now an inset frame (rounded posts and crossbar, open at
