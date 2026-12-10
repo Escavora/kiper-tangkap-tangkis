@@ -583,6 +583,8 @@ btnStart.addEventListener('click', async () => {
     console.error(err);
     startError.textContent = startErrorMessage(err);
     startError.hidden = false;
+    // Layar cara main bisa digulir di HP; pastikan pesannya terlihat.
+    startError.scrollIntoView({ block: 'nearest' });
     // Bisa dicoba lagi, mis. setelah izin kamera diberikan.
     btnStart.disabled = false;
     btnStart.textContent = 'Mulai';
