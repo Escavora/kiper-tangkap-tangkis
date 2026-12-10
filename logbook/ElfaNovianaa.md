@@ -38,7 +38,6 @@ Bagian: **B, Audio & Rekaman**
   - B5: mencari suara sorak penonton, memilih "goalloop.wav" oleh huubjeroen
     dari Freesound (lisensi CC0), diubah ke MP3, lalu diputar saat kebobolan
     (#14, bb5fc6a)
-  - Menambah tombol tes gema, peluit, dan sorak gol di `tests/audio_test.html`
   - Mengetes B2, B3, B5 di localhost dan di link Vercel: tanpa error, peluit
     terdengar dari sisi yang benar, sorak gol termuat dan berbunyi
   - Menulis changelog B2, B3, B5 (9927fdc)
@@ -65,16 +64,38 @@ Bagian: **B, Audio & Rekaman**
     berikutnya berbunyi (460152c)
   - Suara pertama yang ditemukan berlisensi CC BY-NC, jadi dicari pengganti
     yang CC0 supaya aman dipakai
-  - File asli berformat WAV, padahal `.wav` di repo masuk Git LFS, jadi diubah
-    ke MP3 (±150 KB)
-  - Di game asli, gema dan bunyi tangkap/tangkis belum bisa dites karena masih
-    menunggu C3 dan C4 dari anggota C (sudah selesai 9 Des)
   - Bunyi "dug" awalnya hampir semuanya nada rendah (di bawah 400 Hz) yang tidak
     terdengar di speaker laptop, baru terdengar jelas di headphone
   - Rekaman `.webm` dari Chrome tidak menyimpan durasi, jadi videonya tidak bisa
     digeser (seek), dan ±1 detik suara pertama hilang kalau Rekam ditekan tepat
     setelah game dimulai
-  - Perubahan di `main.js` dan `video_fx.js` sempat bentrok dengan papan skor baru
-    dari anggota A, lalu diselesaikan dengan mengikuti versi anggota A
 - Rencana: B7 tes audio di Chrome dan Firefox bersama 1 teman (#16), lalu video demo
   dan bab Audio di laporan (paling lambat 17 Des)
+
+## Minggu 4 (10 Des – 16 Des)
+
+- Dikerjakan:
+  - B7: tes audio di Chrome dan Firefox (#16) selesai
+  - Panel samping menyesuaikan ukuran layar: game sedikit dikecilkan supaya panel muat,
+    dan huruf panel ikut berskala dengan lebarnya (0f3bb18, f2736b9)
+  - Bunyi hitung mundur: "tit" pendek di tiap angka dan nada lebih tinggi saat MULAI,
+    dibuat langsung dengan Web Audio (gelombang segitiga) tanpa file audio baru
+    (51b4e61, b250ecf)
+  - Hitung mundur 3, 2, 1, MULAI! di awal tiap ronde supaya pemain sempat bersiap;
+    selama hitungan belum ada tendangan dan teriakan tidak memakan jatah (8677d31)
+  - Aturan menang baru (Bagian A): menang kalau skor 20 **atau** menahan 5×
+    berturut-turut, kebobolan mengulang beruntun dari 0, kalah tetap di 3× kebobolan.
+    Papan skor menampilkan BERUNTUN x/5, layar cara main punya kartu Menang dan Kalah
+    terpisah, dan layar hasil menyebut cara menangnya (8677d31, 3fbb779)
+  - Teks peluit diperbaiki jadi "kiri, tengah, atau kanan", karena arah peluit
+    mengikuti posisi sasaran bola dan bisa terdengar dari tengah (8677d31)
+  - Bagian "Aturan Main" di README dan Bagian A di rencana fitur disesuaikan dengan
+    aturan baru (2020cfd, 423c24c)
+  - Memperbarui diagram cara kerja game: versi lengkap untuk laporan dan versi ringkas
+    untuk README
+- Kendala:
+  - Usulan awal "menang 3 tahan beruntun" membuat ronde bisa selesai hanya dalam 3
+    tendangan dan membingungkan karena skor tidak lagi menentukan menang, jadi
+    diputuskan dua cara menang: skor 20 atau 5 beruntun
+- Rencana: video demo (2–4 menit) dan bab Audio di laporan, melengkapi README
+  bersama kelompok (paling lambat 17 Des)
