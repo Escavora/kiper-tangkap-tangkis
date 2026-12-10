@@ -160,9 +160,15 @@ body {
   text-transform: uppercase;
 }
 
+.level__option {
+  position: relative;
+}
+
 .level__option input {
   position: absolute;
+  inset: 0;
   opacity: 0;
+  cursor: pointer;
 }
 
 .level__option span {
