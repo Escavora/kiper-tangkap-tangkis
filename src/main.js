@@ -140,7 +140,7 @@ async function init() {
   resultHover = { id: null, since: 0 };
   btnRecord.disabled = false;
   btnCalibrate.disabled = false;
-  howTo.hidden = true;
+  setHowToVisible(false);
   sides.reset();
   running = true;
   requestAnimationFrame(loop);
@@ -162,9 +162,32 @@ async function stopGame() {
   capture = null;
   videoEl.srcObject = null;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  howTo.hidden = false;
+  setHowToVisible(true);
   btnStart.textContent = 'Mulai';
   btnStart.disabled = false;
+}
+
+/**
+ * Menampilkan/menyembunyikan layar cara main dengan animasi tirai (css/style.css).
+ * @param {boolean} show
+ */
+function setHowToVisible(show) {
+  howTo.classList.remove('is-leaving', 'is-entering');
+  if (show) {
+    howTo.hidden = false;
+    howTo.classList.add('is-entering');
+    return;
+  }
+  howTo.classList.add('is-leaving');
+  // Cadangan kalau animationend tidak datang (animasi dimatikan browser).
+  const done = () => {
+    clearTimeout(timer);
+    if (!howTo.classList.contains('is-leaving')) return;
+    howTo.hidden = true;
+    howTo.classList.remove('is-leaving');
+  };
+  const timer = setTimeout(done, 800);
+  howTo.addEventListener('animationend', done, { once: true });
 }
 
 /** Waktu sejak tombol hasil bisa dipilih (ms), atau null kalau belum/tidak ada. */
@@ -575,6 +598,7 @@ function startErrorMessage(err) {
 btnStart.addEventListener('click', async () => {
   startError.hidden = true;
   btnStart.disabled = true;
+  btnStart.setAttribute('aria-busy', 'true');
   btnStart.textContent = 'Memuat…';
   try {
     await init();
@@ -588,5 +612,7 @@ btnStart.addEventListener('click', async () => {
     // Bisa dicoba lagi, mis. setelah izin kamera diberikan.
     btnStart.disabled = false;
     btnStart.textContent = 'Mulai';
+  } finally {
+    btnStart.removeAttribute('aria-busy');
   }
 });

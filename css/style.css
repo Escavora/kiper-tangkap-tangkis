@@ -85,6 +85,35 @@ body {
   display: none;
 }
 
+/* Kick-off: tirai naik membuka lapangan; turun lagi lebih cepat setelah Selesai. */
+.how-to.is-leaving {
+  animation: curtain-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.how-to.is-entering {
+  animation: curtain-down 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes curtain-up {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@keyframes curtain-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 .how-to__title {
   margin: 0;
   color: var(--accent);
@@ -216,6 +245,11 @@ body {
   background: var(--panel);
   text-transform: uppercase;
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.1s;
+}
+
+.level__option:active span {
+  transform: translateY(1px);
 }
 
 .level__option input:checked + span {
@@ -250,6 +284,28 @@ body {
 
 .how-to__error[hidden] {
   display: none;
+}
+
+.how-to__error:not([hidden]) {
+  animation: error-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes error-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Model sedang dimuat: tombol bernapas supaya tidak terlihat macet. */
+#btn-start[aria-busy='true'] {
+  animation: busy 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes busy {
+  to {
+    opacity: 0.6;
+  }
 }
 
 #webcam {
@@ -473,6 +529,33 @@ body {
   .move.is-hit,
   .kick-log__item:first-child {
     animation: none;
+  }
+
+  /* Tanpa gerak spasial: tirai jadi crossfade, error hanya memudar, tombol sibuk redup tetap. */
+  .how-to.is-leaving {
+    animation: fade-out 0.2s ease-out forwards;
+  }
+
+  .how-to.is-entering,
+  .how-to__error:not([hidden]) {
+    animation: fade-in 0.2s ease-out;
+  }
+
+  #btn-start[aria-busy='true'] {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
