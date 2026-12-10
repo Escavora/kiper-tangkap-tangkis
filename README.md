@@ -1,6 +1,6 @@
 # Kiper Tangkap-Tangkis
 
-Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarung kiper virtual yang mengikuti tangan: buka telapak lalu genggam untuk **menangkap**, atau ayunkan tangan untuk **menepis**. Peluit dari kiri atau kanan memberi petunjuk arah tendangan.
+Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarung kiper virtual yang mengikuti tangan: buka telapak lalu genggam untuk **menangkap**, atau ayunkan tangan untuk **menepis**. Peluit dari kiri, tengah, atau kanan memberi petunjuk arah tendangan.
 
 > Tugas Besar Sistem Teknologi Multimedia — Aplikasi Filter Interaktif (IF25-40305)
 
@@ -14,10 +14,19 @@ Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarun
 | 2 | Buka lalu genggam ≤ 300 ms | Bola tertangkap + bunyi "dug" + skor +3 |
 | 3 | Ayunan cepat atau kepalan | Bola terpental + partikel rumput + bunyi "plak" + skor +1 |
 | 4 | Teriakan (maks. 3× per ronde) | Sarung membesar 2 detik + gema stadion |
-| 5 | Arah tendangan | Peluit dari kiri/kanan (stereo panning) |
+| 5 | Arah tendangan | Peluit dari kiri, tengah, atau kanan sesuai sasaran bola (stereo panning) |
 | 6 | Bola lolos | Jaring bergetar + layar bergoyang + sorak penonton |
 
 Fitur pendukung: kalibrasi tangan, overlay FPS & latensi, panel debug, serta rekam dan unduh video bersuara (`.webm`).
+
+## Aturan Main
+
+1. Pilih level **Easy**, **Medium**, atau **Hard** di layar cara main, lalu tekan **Mulai**. Makin tinggi level, bola makin cepat dan makin sering berbelok.
+2. Setiap ronde diawali hitung mundur **3, 2, 1, MULAI!**
+3. **Menang** kalau skor mencapai **20 poin**, **atau** berhasil menahan bola (tangkap atau tepis) **5× berturut-turut** tanpa kebobolan, mana yang lebih dulu.
+4. **Kebobolan** mengulang hitungan beruntun dari 0, tapi skor tidak berkurang.
+5. **Kalah** kalau kebobolan **3×** dalam satu ronde.
+6. Di layar hasil, pilih **Main lagi** (level sama) atau **Selesai** (kembali ke layar cara main) dengan menahan sarung di tombol, klik, atau Enter/Esc.
 
 ## Teknologi
 
