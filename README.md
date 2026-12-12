@@ -1,3 +1,5 @@
+**Main sekarang:** https://kiper-tangkap-tangkis.vercel.app (cadangan: https://escavora.github.io/kiper-tangkap-tangkis/)
+
 <div align="center">
 
 <img src="assets/sprites/sarung-tangan-terbuka-kiri.png" width="110" alt="">&nbsp;&nbsp;<img src="assets/sprites/bola.png" width="80" alt="">&nbsp;&nbsp;<img src="assets/sprites/sarung-tangan-terbuka-kanan.png" width="110" alt="">
@@ -10,6 +12,8 @@
 
 Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarung kiper virtual yang mengikuti tangan: buka telapak lalu genggam untuk **menangkap**, atau ayunkan tangan untuk **menepis**. Peluit dari kiri, tengah, atau kanan memberi petunjuk arah tendangan, dan teriakan keras membuat sarung membesar sebentar.
 
+<p><img src="docs/demo.gif" width="480" alt="Demo permainan: bola ditangkap, lolos, lalu ditepis dengan sarung kiper virtual"></p>
+
 [![Main Sekarang](https://img.shields.io/badge/Main_Sekarang-Vercel-16a34a?style=for-the-badge&logo=vercel&logoColor=white)](https://kiper-tangkap-tangkis.vercel.app)
 [![Cadangan](https://img.shields.io/badge/Cadangan-GitHub_Pages-24292f?style=for-the-badge&logo=github&logoColor=white)](https://escavora.github.io/kiper-tangkap-tangkis/)
 
@@ -20,8 +24,6 @@ Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarun
 ![Tanpa build](https://img.shields.io/badge/tanpa_build-2ea44f?style=flat-square)
 
 </div>
-
-**Main sekarang:** https://kiper-tangkap-tangkis.vercel.app (cadangan: https://escavora.github.io/kiper-tangkap-tangkis/)
 
 <table align="center">
   <tr>
@@ -111,14 +113,17 @@ Fitur pendukung: pilihan level, kalibrasi tangan, overlay FPS dan latensi, panel
 
 ![Diagram alur sistem: webcam dan mikrofon diproses, diteruskan ke aturan game, lalu menjadi efek visual, suara, dan rekaman](docs/report/figures/diagram-alur-sistem.jpeg)
 
-_TODO: tulis alasan rancangan pipeline_
+> [!IMPORTANT]
+> **TODO:** tulis alasan rancangan pipeline (ditulis sendiri).
 
 ## Performa
 
-_TODO: isi dari hasil uji (angka FPS dan latensi terlihat di pojok kiri bawah layar game)._
+> [!IMPORTANT]
+> **TODO:** isi dari hasil uji. Angka FPS dan latensi terlihat di pojok kiri bawah layar game.
 
 | Perangkat | Browser | FPS rata-rata | Latensi rata-rata |
 | --------- | ------- | ------------- | ----------------- |
+| _TODO_    | _TODO_  | _TODO_        | _TODO_ ms         |
 | _TODO_    | _TODO_  | _TODO_        | _TODO_ ms         |
 
 ## Logbook
@@ -131,7 +136,8 @@ Riwayat perubahan lengkap ada di [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Keterbatasan
 
-_Draf dari catatan di repo, perlu dicek dan dilengkapi kelompok._
+> [!IMPORTANT]
+> **TODO:** cek dan lengkapi draf di bawah, lalu hapus kotak ini.
 
 - Deteksi tangan memakai satu titik di tengah telapak, dan ayunan yang terlalu cepat membuat gambar tangan buram sehingga posisi tangan bisa hilang sesaat.
 - Library dan model MediaPipe dimuat dari internet, jadi game tidak bisa dimainkan tanpa koneksi.
@@ -141,7 +147,8 @@ _Draf dari catatan di repo, perlu dicek dan dilengkapi kelompok._
 
 ## Bagian yang Dibantu AI
 
-_TODO: tulis sendiri bagian mana saja yang dibantu AI dan bagaimana hasilnya dicek._
+> [!IMPORTANT]
+> **TODO:** tulis sendiri bagian mana saja yang dibantu AI dan bagaimana hasilnya dicek.
 
 ## Sumber Aset
 
@@ -154,6 +161,9 @@ _TODO: tulis sendiri bagian mana saja yang dibantu AI dan bagaimana hasilnya dic
 | Huruf judul dan HUD (`assets/fonts/`)             | Big Shoulders Display 800, subset latin                                                                                                                                      | SIL Open Font License |
 | Sarung, bola, dan gawang (`assets/sprites/`)      | _TODO: sumber gambar_                                                                                                                                                        | _TODO_                |
 | Library deteksi tangan dan pemotongan orang       | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) 1.2.3 lewat jsDelivr, model Hand Landmarker dan Selfie Segmenter dari Google | Apache 2.0            |
+
+> [!IMPORTANT]
+> **TODO:** isi sumber dan lisensi gambar sarung, bola, dan gawang (Romualdus).
 
 ## Privasi
 
