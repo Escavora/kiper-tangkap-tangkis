@@ -4,7 +4,7 @@
 
 # Kiper Tangkap-Tangkis
 
-### Jaga gawangmu pakai tangan sungguhan 🧤⚽
+### Jaga gawangmu pakai tangan sungguhan
 
 > Tugas Besar Sistem Teknologi Multimedia: Aplikasi Filter Interaktif (IF25-40305)
 
