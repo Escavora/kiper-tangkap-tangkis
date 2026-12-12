@@ -6,9 +6,11 @@ Deteksi tangan memakai MediaPipe Hand Landmarker~\cite{zhang2020mediapipehands,m
 dan seluruh pengolahan suara memakai Web Audio API~\cite{webaudio}.
 Tabel~\ref{tab:efek} merangkum pemicu dan efeknya.
 
-\begin{table}[htbp]
+% Bukan float, supaya tidak terlempar saat halaman landscape disisipkan.
+\noindent\begin{minipage}{\linewidth}
   \centering
-  \caption{Pemicu dan efek}
+  \captionsetup{hypcap=false}
+  \captionof{table}{Pemicu dan efek}
   \label{tab:efek}
   \begin{tabularx}{\linewidth}{clL}
     \toprule
@@ -16,14 +18,14 @@ Tabel~\ref{tab:efek} merangkum pemicu dan efeknya.
     \midrule
     1 & Posisi telapak tangan & Sarung kiper menempel dan berputar mengikuti tangan \\
     2 & Buka lalu genggam & Bola tertangkap, bunyi \emph{dug}, skor $+3$ \\
-    3 & Ayunan cepat atau kepalan & Bola terpental, partikel rumput, bunyi \emph{plak}, skor $+1$ \\
+    3 & Ayunan cepat & Bola terpental, partikel rumput, bunyi \emph{plak}, skor $+1$ \\
     4 & Teriakan & Sarung membesar dan gema stadion \\
     5 & Arah tendangan & Peluit stereo dari kiri, tengah, atau kanan \\
     6 & Bola lolos & Jaring bergetar, layar bergoyang, sorak penonton \\
     7 & Awal dan akhir ronde & Hitung mundur, layar menang atau kalah beserta bunyinya \\
     \bottomrule
   \end{tabularx}
-\end{table}
+\end{minipage}
 
 % Alief
 \subsection{Sarung Mengikuti Tangan}
