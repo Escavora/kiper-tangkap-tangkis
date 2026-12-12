@@ -1,36 +1,60 @@
-**Main sekarang:** https://kiper-tangkap-tangkis.vercel.app (cadangan: https://escavora.github.io/kiper-tangkap-tangkis/)
+<div align="center">
+
+<img src="assets/sprites/sarung-tangan-terbuka-kiri.png" width="110" alt="">&nbsp;&nbsp;<img src="assets/sprites/bola.png" width="80" alt="">&nbsp;&nbsp;<img src="assets/sprites/sarung-tangan-terbuka-kanan.png" width="110" alt="">
 
 # Kiper Tangkap-Tangkis
+
+### Jaga gawangmu pakai tangan sungguhan 🧤⚽
 
 > Tugas Besar Sistem Teknologi Multimedia: Aplikasi Filter Interaktif (IF25-40305)
 
 Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarung kiper virtual yang mengikuti tangan: buka telapak lalu genggam untuk **menangkap**, atau ayunkan tangan untuk **menepis**. Peluit dari kiri, tengah, atau kanan memberi petunjuk arah tendangan, dan teriakan keras membuat sarung membesar sebentar.
 
-_TODO: tambahkan GIF demo, misalnya `docs/demo.gif`, lalu tampilkan di sini dengan `![Demo Kiper Tangkap-Tangkis](docs/demo.gif)`._
+[![Main Sekarang](https://img.shields.io/badge/Main_Sekarang-Vercel-16a34a?style=for-the-badge&logo=vercel&logoColor=white)](https://kiper-tangkap-tangkis.vercel.app)
+[![Cadangan](https://img.shields.io/badge/Cadangan-GitHub_Pages-24292f?style=for-the-badge&logo=github&logoColor=white)](https://escavora.github.io/kiper-tangkap-tangkis/)
+
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=flat-square&logo=mediapipe&logoColor=white)
+![Web Audio API](https://img.shields.io/badge/Web_Audio_API-7c3aed?style=flat-square)
+![Canvas 2D](https://img.shields.io/badge/Canvas_2D-ea580c?style=flat-square)
+![Tanpa build](https://img.shields.io/badge/tanpa_build-2ea44f?style=flat-square)
+
+</div>
+
+**Main sekarang:** https://kiper-tangkap-tangkis.vercel.app (cadangan: https://escavora.github.io/kiper-tangkap-tangkis/)
+
+<table align="center">
+  <tr>
+    <td align="center" width="25%"><img src="assets/sprites/sarung-tangan-terbuka-kiri.png" height="70" alt=""><br><b>Tangkap +3</b><br><sub>buka telapak, lalu genggam</sub></td>
+    <td align="center" width="25%"><img src="assets/sprites/sarung-tangan-mengepal-kanan.png" height="70" alt=""><br><b>Tepis +1</b><br><sub>ayunkan tangan menyapu bola</sub></td>
+    <td align="center" width="25%"><h3>📣</h3><b>Teriak</b><br><sub>sarung membesar 2 detik</sub></td>
+    <td align="center" width="25%"><h3>🎧</h3><b>Dengarkan</b><br><sub>peluit memberi tahu arah bola</sub></td>
+  </tr>
+</table>
 
 ## Daftar Isi
 
-- [Anggota Kelompok](#anggota-kelompok)
-- [Cara Main](#cara-main)
-- [Menjalankan Secara Lokal](#menjalankan-secara-lokal)
-- [Fitur dan Efek](#fitur-dan-efek)
-- [Rancangan Pipeline](#rancangan-pipeline)
-- [Performa](#performa)
-- [Logbook](#logbook)
-- [Keterbatasan](#keterbatasan)
-- [Bagian yang Dibantu AI](#bagian-yang-dibantu-ai)
-- [Sumber Aset](#sumber-aset)
-- [Privasi](#privasi)
-- [Teknologi](#teknologi)
-- [Struktur Project](#struktur-project)
+- [Anggota Kelompok](#-anggota-kelompok)
+- [Cara Main](#-cara-main)
+- [Menjalankan Secara Lokal](#-menjalankan-secara-lokal)
+- [Fitur dan Efek](#-fitur-dan-efek)
+- [Rancangan Pipeline](#-rancangan-pipeline)
+- [Performa](#-performa)
+- [Logbook](#-logbook)
+- [Keterbatasan](#-keterbatasan)
+- [Bagian yang Dibantu AI](#-bagian-yang-dibantu-ai)
+- [Sumber Aset](#-sumber-aset)
+- [Privasi](#-privasi)
+- [Teknologi](#-teknologi)
+- [Struktur Project](#-struktur-project)
 
 ## Anggota Kelompok
 
-| Bagian | Nama | NIM | GitHub | Tugas utama |
-|--------|------|-----|--------|-------------|
-| A. Vision & Integrasi | Mohd. Musyaffa Alief Athallah | 123140184 | [@Escavora](https://github.com/Escavora) | Webcam dan mikrofon, deteksi tangan (MediaPipe), game loop, FPS dan latensi, kalibrasi, HUD dan panel debug, deploy |
-| B. Audio & Rekaman | Elfa Noviana Sari | 123140066 | [@ElfaNovianaa](https://github.com/ElfaNovianaa) | Deteksi teriakan, gema, peluit stereo, bunyi tangkap/tepis, sorak gol, bunyi menang/kalah dan hitung mundur, rekam video bersuara |
-| C. Game & Visual | Romualdus Hary Prabowo | 123140083 | [@RomualdusHaryPrabowo](https://github.com/RomualdusHaryPrabowo) | Aturan game, tangkap dan tepis, power-up teriak, gambar sarung, bola, dan gawang, partikel dan efek layar, tampilan halaman |
+| Bagian                | Nama                          | NIM       | GitHub                                                                                                                                             | Tugas utama                                                                                                                       |
+| --------------------- | ----------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| A. Vision & Integrasi | Mohd. Musyaffa Alief Athallah | 123140184 | <img src="https://github.com/Escavora.png?size=48" width="24" alt=""> [@Escavora](https://github.com/Escavora)                                     | Webcam dan mikrofon, deteksi tangan (MediaPipe), game loop, FPS dan latensi, kalibrasi, HUD dan panel debug, deploy               |
+| B. Audio & Rekaman    | Elfa Noviana Sari             | 123140066 | <img src="https://github.com/ElfaNovianaa.png?size=48" width="24" alt=""> [@ElfaNovianaa](https://github.com/ElfaNovianaa)                         | Deteksi teriakan, gema, peluit stereo, bunyi tangkap/tepis, sorak gol, bunyi menang/kalah dan hitung mundur, rekam video bersuara |
+| C. Game & Visual      | Romualdus Hary Prabowo        | 123140083 | <img src="https://github.com/RomualdusHaryPrabowo.png?size=48" width="24" alt=""> [@RomualdusHaryPrabowo](https://github.com/RomualdusHaryPrabowo) | Aturan game, tangkap dan tepis, power-up teriak, gambar sarung, bola, dan gawang, partikel dan efek layar, tampilan halaman       |
 
 Rincian tugas ada di [`referensi/pembagian-tugas-tim.pdf`](referensi/pembagian-tugas-tim.pdf).
 
@@ -49,6 +73,9 @@ Rincian tugas ada di [`referensi/pembagian-tugas-tim.pdf`](referensi/pembagian-t
 
 _TODO: tambahkan diagram alur permainan_
 
+> [!TIP]
+> Pakai **headphone** supaya arah peluit (kiri, tengah, kanan) terdengar jelas.
+
 ## Menjalankan Secara Lokal
 
 Project ini berupa halaman web statis tanpa proses build dan tanpa dependensi yang perlu dipasang. Library MediaPipe dan modelnya dimuat dari internet saat halaman dibuka, jadi tetap butuh koneksi internet.
@@ -65,16 +92,16 @@ Lalu buka `http://localhost:8000` (atau port yang ditampilkan) dan izinkan akses
 
 ## Fitur dan Efek
 
-| No | Pemicu | Efek |
-|----|--------|------|
-| 1 | Posisi telapak tangan | Sarung kiper menempel dan berputar mengikuti tangan |
-| 2 | Buka lalu genggam ≤ 300 ms | Bola tertangkap, bunyi "dug", skor +3 |
-| 3 | Ayunan cepat atau kepalan | Bola terpental, partikel rumput, bunyi "plak", skor +1 |
-| 4 | Teriakan (maks. 3× per ronde) | Sarung membesar 2 detik, gema stadion |
-| 5 | Arah tendangan | Peluit dari kiri, tengah, atau kanan sesuai sasaran bola (stereo panning) |
-| 6 | Bola lolos | Jaring bergetar, layar bergoyang, sorak penonton |
-| 7 | Awal ronde | Hitung mundur 3, 2, 1, MULAI! dengan bunyi "tit" |
-| 8 | Ronde selesai | Layar MENANG atau KALAH dengan bunyi menang/kalah |
+| No  | Pemicu                        | Efek                                                                      |
+| --- | ----------------------------- | ------------------------------------------------------------------------- |
+| 1   | Posisi telapak tangan         | Sarung kiper menempel dan berputar mengikuti tangan                       |
+| 2   | Buka lalu genggam ≤ 300 ms    | Bola tertangkap, bunyi "dug", skor +3                                     |
+| 3   | Ayunan cepat atau kepalan     | Bola terpental, partikel rumput, bunyi "plak", skor +1                    |
+| 4   | Teriakan (maks. 3× per ronde) | Sarung membesar 2 detik, gema stadion                                     |
+| 5   | Arah tendangan                | Peluit dari kiri, tengah, atau kanan sesuai sasaran bola (stereo panning) |
+| 6   | Bola lolos                    | Jaring bergetar, layar bergoyang, sorak penonton                          |
+| 7   | Awal ronde                    | Hitung mundur 3, 2, 1, MULAI! dengan bunyi "tit"                          |
+| 8   | Ronde selesai                 | Layar MENANG atau KALAH dengan bunyi menang/kalah                         |
 
 Fitur pendukung: pilihan level, kalibrasi tangan, overlay FPS dan latensi, panel debug, panel samping (gerakan, rekor, beruntun, riwayat tendangan), serta rekam dan unduh video bersuara (`.webm`).
 
@@ -89,8 +116,8 @@ _TODO: tulis alasan rancangan pipeline_
 _TODO: isi dari hasil uji (angka FPS dan latensi terlihat di pojok kiri bawah layar game)._
 
 | Perangkat | Browser | FPS rata-rata | Latensi rata-rata |
-|-----------|---------|---------------|-------------------|
-| _TODO_ | _TODO_ | _TODO_ | _TODO_ ms |
+| --------- | ------- | ------------- | ----------------- |
+| _TODO_    | _TODO_  | _TODO_        | _TODO_ ms         |
 
 ## Logbook
 
@@ -110,21 +137,21 @@ _Draf dari catatan di repo, perlu dicek dan dilengkapi kelompok._
 - Peluit mengikuti sasaran awal bola. Di level Medium dan Hard bola bisa berbelok, sehingga arah peluit tidak selalu sama dengan arah akhir bola.
 - Rekaman `.webm` dari Chrome tidak menyimpan durasi, jadi videonya tidak bisa digeser (seek) di beberapa pemutar.
 
-## Bagian yang Dibantu AI
+## 🤖 Bagian yang Dibantu AI
 
 _TODO: tulis sendiri bagian mana saja yang dibantu AI dan bagaimana hasilnya dicek._
 
 ## Sumber Aset
 
-| Aset | Sumber | Lisensi |
-|------|--------|---------|
-| Sorak penonton (`assets/audio/sorak_gol.mp3`) | ["goalloop.wav" oleh huubjeroen](https://freesound.org/people/huubjeroen/sounds/113698/), diubah ke MP3 | CC0 |
-| Bunyi menang (`assets/audio/menang.mp3`) | ["8-Bit Level Complete" oleh Qvantor](https://freesound.org/people/Qvantor/sounds/878321/), diubah ke MP3 | CC0 |
-| Bunyi kalah (`assets/audio/kalah.mp3`) | ["8-bit Game Over Sound/Tune" oleh EVRetro](https://freesound.org/people/EVRetro/sounds/533034/), diubah ke MP3 | CC0 |
-| Bunyi tangkap, tepis, peluit, gema, hitung mundur | Dibuat sendiri dengan Web Audio API | – |
-| Huruf judul dan HUD (`assets/fonts/`) | Big Shoulders Display 800, subset latin | SIL Open Font License |
-| Sarung, bola, dan gawang (`assets/sprites/`) | _TODO: sumber gambar_ | _TODO_ |
-| Library deteksi tangan dan pemotongan orang | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) 1.2.3 lewat jsDelivr, model Hand Landmarker dan Selfie Segmenter dari Google | Apache 2.0 |
+| Aset                                              | Sumber                                                                                                                                                                       | Lisensi               |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Sorak penonton (`assets/audio/sorak_gol.mp3`)     | ["goalloop.wav" oleh huubjeroen](https://freesound.org/people/huubjeroen/sounds/113698/), diubah ke MP3                                                                      | CC0                   |
+| Bunyi menang (`assets/audio/menang.mp3`)          | ["8-Bit Level Complete" oleh Qvantor](https://freesound.org/people/Qvantor/sounds/878321/), diubah ke MP3                                                                    | CC0                   |
+| Bunyi kalah (`assets/audio/kalah.mp3`)            | ["8-bit Game Over Sound/Tune" oleh EVRetro](https://freesound.org/people/EVRetro/sounds/533034/), diubah ke MP3                                                              | CC0                   |
+| Bunyi tangkap, tepis, peluit, gema, hitung mundur | Dibuat sendiri dengan Web Audio API                                                                                                                                          | –                     |
+| Huruf judul dan HUD (`assets/fonts/`)             | Big Shoulders Display 800, subset latin                                                                                                                                      | SIL Open Font License |
+| Sarung, bola, dan gawang (`assets/sprites/`)      | _TODO: sumber gambar_                                                                                                                                                        | _TODO_                |
+| Library deteksi tangan dan pemotongan orang       | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) 1.2.3 lewat jsDelivr, model Hand Landmarker dan Selfie Segmenter dari Google | Apache 2.0            |
 
 ## Privasi
 
@@ -164,3 +191,11 @@ _TODO: tulis sendiri bagian mana saja yang dibantu AI dan bagaimana hasilnya dic
 ├── logbook/            # logbook tiap anggota
 └── referensi/          # spesifikasi tugas dan pembagian tugas tim
 ```
+
+---
+
+<div align="center">
+<img src="assets/sprites/bola.png" width="36" alt=""><br>
+<sub>Tugas Besar Sistem Teknologi Multimedia · Institut Teknologi Sumatera · 2026</sub><br>
+<a href="#kiper-tangkap-tangkis">⬆ Kembali ke atas</a>
+</div>
