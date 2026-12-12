@@ -11,6 +11,9 @@ latexmk        # hasil: report.pdf
 latexmk -C     # hapus hasil compile
 ```
 
+Kalau muncul `I can't write on file 'report.pdf'`, berkas PDF sedang dikunci
+program lain. Tutup pembaca PDF yang membukanya, lalu compile ulang.
+
 ## Siapa mengisi apa
 
 | Berkas | Isi | Penanggung jawab |
