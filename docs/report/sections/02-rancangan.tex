@@ -1,0 +1,35 @@
+% Penanggung jawab: Alief
+\section{Rancangan Sistem}
+\label{sec:rancangan}
+
+\isi{urutan proses tiap \emph{frame}, dari kamera dan mikrofon sampai gambar,
+bunyi, dan rekaman, beserta alasannya. Tulis dengan kata-kata kelompok sendiri.}
+Alurnya ada pada Gambar~\ref{fig:pipeline}, dan pembagian modulnya pada
+Tabel~\ref{tab:modul}.
+
+\begin{figure}[htbp]
+  \centering
+  \kotakgambar{diagram pipeline, mis. \texttt{figures/pipeline.pdf}}
+  \caption{Pipeline pemrosesan aplikasi}
+  \label{fig:pipeline}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Modul aplikasi}
+  \label{tab:modul}
+  \begin{tabularx}{\linewidth}{lL}
+    \toprule
+    Berkas & Tanggung jawab \\
+    \midrule
+    \texttt{main.js} & \emph{Game loop}, FPS dan latensi, penyambung modul \\
+    \texttt{capture.js} & Akses webcam dan mikrofon \\
+    \texttt{landmark.js} & Hand Landmarker dan pelacak tangan \\
+    \texttt{game.js} & Aturan permainan, skor, ronde, hitung mundur \\
+    \texttt{audio\_fx.js} & Analisis volume dan efek audio \\
+    \texttt{video\_fx.js} & Sprite, partikel, HUD, layar hasil \\
+    \texttt{side\_panels.js} & Panel samping: gerakan, rekor, beruntun \\
+    \texttt{recorder.js} & Rekam dan unduh video \texttt{.webm} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

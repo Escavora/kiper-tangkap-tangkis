@@ -1,49 +1,38 @@
-\documentclass[12pt,a4paper,oneside]{report}
+% Susunan mengikuti "IF ITERA Template" oleh Martin Clinton Tosima Manullang (CC BY 4.0):
+% https://www.overleaf.com/latex/templates/if-itera-template/mzszgcxqqxtm
+\documentclass[11pt,a4paper]{article}
 
 % ---------- Identitas laporan ----------
 \newcommand{\judul}{Kiper Tangkap-Tangkis}
-\newcommand{\subjudul}{Aplikasi Filter Interaktif Berbasis Webcam dan Mikrofon}
 \newcommand{\matakuliah}{Sistem Teknologi Multimedia (IF25-40305)}
 \newcommand{\dosen}{Martin Clinton Tosima Manullang, Ph.D.}
-\newcommand{\prodi}{PROGRAM STUDI TEKNIK INFORMATIKA}
-\newcommand{\fakultas}{FAKULTAS TEKNOLOGI INDUSTRI}
-\newcommand{\institusi}{INSTITUT TEKNOLOGI SUMATERA}
-\newcommand{\tahun}{2026}
+\newcommand{\tanggal}{17 Desember 2026}
+\newcommand{\anggota}{Mohd. Musyaffa Alief Athallah (123140184)\newline
+  Elfa Noviana Sari (123140066)\newline
+  Romualdus Hary Prabowo (123140083)}
+\newcommand{\anggotasingkat}{Alief, Elfa, Romualdus (123140184, 123140066, 123140083)}
 
 \input{preamble}
 
 \hypersetup{
-  pdftitle={Laporan Tugas Besar: \judul},
+  pdftitle={\judul},
   pdfauthor={Mohd. Musyaffa Alief Athallah; Elfa Noviana Sari; Romualdus Hary Prabowo},
-  pdfsubject={Sistem Teknologi Multimedia (IF25-40305)},
+  pdfsubject={\matakuliah},
 }
 
 \begin{document}
 
-\pagenumbering{roman}
-\input{frontmatter/cover}
-\input{frontmatter/abstrak}
-\tableofcontents
-\clearpage
-\listoffigures
-\clearpage
-\listoftables
-\clearpage
+\kop
 
-\pagenumbering{arabic}
-\input{chapters/01-pendahuluan}
-\input{chapters/02-rancangan}
-\input{chapters/03-vision}
-\input{chapters/04-audio}
-\input{chapters/05-game}
-\input{chapters/06-pengujian}
-\input{chapters/07-penutup}
+\input{sections/01-ide}
+\input{sections/02-rancangan}
+\input{sections/03-implementasi}
+\input{sections/04-deploy}
+\input{sections/05-evaluasi}
+\input{sections/06-pembagian-kerja}
+\input{sections/07-kesimpulan}
 
-\clearpage
-\printbibliography[heading=bibintoc,title={Daftar Pustaka}]
-
-\appendix
-\penomoranlampiran
-\input{chapters/lampiran}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 
 \end{document}

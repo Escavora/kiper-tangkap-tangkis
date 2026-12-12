@@ -1,0 +1,65 @@
+% Penanggung jawab per efek ditulis di komentar. Isi hanya bagian masing-masing.
+\section{Implementasi Efek}
+\label{sec:implementasi}
+
+Deteksi tangan memakai MediaPipe Hand Landmarker~\cite{zhang2020mediapipehands,mediapipehandlandmarker}
+dan seluruh pengolahan suara memakai Web Audio API~\cite{webaudio}.
+Tabel~\ref{tab:efek} merangkum pemicu dan efeknya.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Pemicu dan efek}
+  \label{tab:efek}
+  \begin{tabularx}{\linewidth}{clL}
+    \toprule
+    No & Pemicu & Efek \\
+    \midrule
+    1 & Posisi telapak tangan & Sarung kiper menempel dan berputar mengikuti tangan \\
+    2 & Buka lalu genggam & Bola tertangkap, bunyi \emph{dug}, skor $+3$ \\
+    3 & Ayunan cepat atau kepalan & Bola terpental, partikel rumput, bunyi \emph{plak}, skor $+1$ \\
+    4 & Teriakan & Sarung membesar dan gema stadion \\
+    5 & Arah tendangan & Peluit stereo dari kiri, tengah, atau kanan \\
+    6 & Bola lolos & Jaring bergetar, layar bergoyang, sorak penonton \\
+    7 & Awal dan akhir ronde & Hitung mundur, layar menang atau kalah beserta bunyinya \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% Alief
+\subsection{Sarung Mengikuti Tangan}
+\isi{landmark yang dipakai, posisi, keterbukaan, sudut, penghalusan, tangan
+hilang sesaat, dan kalibrasi}
+
+% Romualdus
+\subsection{Tangkap dan Tepis}
+\isi{syarat tiap gerakan beserta ambangnya, zona tangkap, pantulan, partikel,
+dan bunyinya}
+
+% Elfa
+\subsection{Teriak: Sarung Membesar dan Gema}
+\isi{perhitungan RMS, ambang dan jeda, batas per ronde, rangkaian gema}
+
+% Elfa
+\subsection{Peluit Stereo sebagai Petunjuk Arah}
+\isi{\texttt{StereoPannerNode} dan hubungan sasaran bola dengan nilai \emph{pan}}
+
+% Romualdus
+\subsection{Gol, Hitung Mundur, dan Hasil Ronde}
+\isi{getaran jaring dan layar, sorak, hitung mundur, syarat menang dan kalah,
+tingkat kesulitan}
+
+% Elfa
+\subsection{Rekam Video Bersuara}
+\isi{penggabungan \emph{stream} kanvas dan audio dengan
+\texttt{MediaRecorder}~\cite{mediarecorder}}
+
+% Alief
+\subsection{Tampilan}
+\isi{HUD, FPS dan latensi, panel debug, panel samping}
+
+\begin{figure}[htbp]
+  \centering
+  \kotakgambar{tangkapan layar permainan}
+  \caption{Tampilan permainan}
+  \label{fig:tampilan}
+\end{figure}
