@@ -1,6 +1,6 @@
-**Main sekarang:** https://kiper-tangkap-tangkis.vercel.app (cadangan: https://escavora.github.io/kiper-tangkap-tangkis/)
-
 <div align="center">
+
+**Main sekarang:** https://kiper-tangkap-tangkis.vercel.app
 
 <img src="assets/sprites/sarung-tangan-terbuka-kiri.png" width="110" alt="">&nbsp;&nbsp;<img src="assets/sprites/bola.png" width="80" alt="">&nbsp;&nbsp;<img src="assets/sprites/sarung-tangan-terbuka-kanan.png" width="110" alt="">
 
