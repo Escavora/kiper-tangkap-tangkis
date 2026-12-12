@@ -71,7 +71,9 @@ Rincian tugas ada di [`referensi/pembagian-tugas-tim.pdf`](referensi/pembagian-t
 6. **Kalah** kalau kebobolan **3×** dalam satu ronde.
 7. Di layar hasil, pilih **Main lagi** (level sama) atau **Selesai** (kembali ke layar cara main) dengan menahan sarung di tombol, klik, atau Enter/Esc.
 
-_TODO: tambahkan diagram alur permainan_
+<p align="center">
+  <img src="docs/report/figures/diagram-alir.jpeg" width="600" alt="Diagram alur permainan: dari layar cara main, tendangan bola, tangkap, tepis, atau gol, sampai layar menang atau kalah">
+</p>
 
 > [!TIP]
 > Pakai **headphone** supaya arah peluit (kiri, tengah, kanan) terdengar jelas.
@@ -96,7 +98,7 @@ Lalu buka `http://localhost:8000` (atau port yang ditampilkan) dan izinkan akses
 | --- | ----------------------------- | ------------------------------------------------------------------------- |
 | 1   | Posisi telapak tangan         | Sarung kiper menempel dan berputar mengikuti tangan                       |
 | 2   | Buka lalu genggam ≤ 300 ms    | Bola tertangkap, bunyi "dug", skor +3                                     |
-| 3   | Ayunan cepat atau kepalan     | Bola terpental, partikel rumput, bunyi "plak", skor +1                    |
+| 3   | Ayunan cepat                  | Bola terpental, partikel rumput, bunyi "plak", skor +1                    |
 | 4   | Teriakan (maks. 3× per ronde) | Sarung membesar 2 detik, gema stadion                                     |
 | 5   | Arah tendangan                | Peluit dari kiri, tengah, atau kanan sesuai sasaran bola (stereo panning) |
 | 6   | Bola lolos                    | Jaring bergetar, layar bergoyang, sorak penonton                          |
@@ -107,7 +109,7 @@ Fitur pendukung: pilihan level, kalibrasi tangan, overlay FPS dan latensi, panel
 
 ## Rancangan Pipeline
 
-_TODO: tambahkan diagram pipeline (`docs/pipeline.png`)._
+![Diagram alur sistem: webcam dan mikrofon diproses, diteruskan ke aturan game, lalu menjadi efek visual, suara, dan rekaman](docs/report/figures/diagram-alur-sistem.jpeg)
 
 _TODO: tulis alasan rancangan pipeline_
 
@@ -137,7 +139,7 @@ _Draf dari catatan di repo, perlu dicek dan dilengkapi kelompok._
 - Peluit mengikuti sasaran awal bola. Di level Medium dan Hard bola bisa berbelok, sehingga arah peluit tidak selalu sama dengan arah akhir bola.
 - Rekaman `.webm` dari Chrome tidak menyimpan durasi, jadi videonya tidak bisa digeser (seek) di beberapa pemutar.
 
-## 🤖 Bagian yang Dibantu AI
+## Bagian yang Dibantu AI
 
 _TODO: tulis sendiri bagian mana saja yang dibantu AI dan bagaimana hasilnya dicek._
 
