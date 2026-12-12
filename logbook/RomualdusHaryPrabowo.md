@@ -71,3 +71,9 @@ Bagian: **C, Game & Visual**
     dua tangan bersilang. Perbaikan penuh butuh data handedness dari MediaPipe
 - Rencana: tes bersama teman di localhost dan Vercel (hasilnya ditulis di Issue #21–#25),
   menyetel ambang tangkis, lalu DC (README cara main, laporan bab Game, `report.pdf`)
+
+## Minggu 4 (10 Des – 16 Des)
+
+- Dikerjakan: _TODO_
+- Kendala: _TODO_
+- Rencana: _TODO_

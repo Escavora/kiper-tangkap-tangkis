@@ -78,6 +78,7 @@ Bagian: **A, Vision & Integrasi**
     lalu dihapus karena membuat FPS turun drastis (09656fe)
   - Padding kartu cara bermain diperlebar (a8fce17)
   - Tes di localhost (layar 1920 px): panel dan rekor tampil benar
+  - _TODO: catat pekerjaan laporan, diagram, dan README_
 - Kendala:
   - Panel samping belum dites di layar sempit/HP dan saat main sungguhan dengan kamera
 - Rencana: tes panel samping di HP dan link Vercel, lalu lanjut diagram alur dan
