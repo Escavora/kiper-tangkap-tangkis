@@ -1,0 +1,48 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------- Identitas laporan ----------
+\newcommand{\judul}{Kiper Tangkap-Tangkis}
+\newcommand{\subjudul}{Aplikasi Filter Interaktif Berbasis Webcam dan Mikrofon}
+\newcommand{\matakuliah}{Sistem Teknologi Multimedia (IF25-40305)}
+\newcommand{\dosen}{\isi{nama dosen pengampu}}
+\newcommand{\prodi}{\isi{program studi}}
+\newcommand{\institusi}{\isi{nama perguruan tinggi}}
+\newcommand{\tahun}{2026}
+
+\input{preamble}
+
+\hypersetup{
+  pdftitle={Laporan Tugas Besar: \judul},
+  pdfauthor={Mohd. Musyaffa Alief Athallah; Elfa Noviana Sari; Romualdus Hary Prabowo},
+  pdfsubject={Sistem Teknologi Multimedia (IF25-40305)},
+}
+
+\begin{document}
+
+\pagenumbering{roman}
+\input{frontmatter/cover}
+\input{frontmatter/abstrak}
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+\pagenumbering{arabic}
+\input{chapters/01-pendahuluan}
+\input{chapters/02-rancangan}
+\input{chapters/03-vision}
+\input{chapters/04-audio}
+\input{chapters/05-game}
+\input{chapters/06-pengujian}
+\input{chapters/07-penutup}
+
+\clearpage
+\printbibliography[heading=bibintoc,title={Daftar Pustaka}]
+
+\appendix
+\penomoranlampiran
+\input{chapters/lampiran}
+
+\end{document}

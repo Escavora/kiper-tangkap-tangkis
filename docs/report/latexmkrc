@@ -1,0 +1,7 @@
+# Jalankan `latexmk` dari folder ini. Hasil: report.pdf, file bantu di build/.
+$pdf_mode = 1;
+$pdflatex = 'pdflatex -interaction=nonstopmode -halt-on-error -file-line-error %O %S';
+$jobname = 'report';
+$aux_dir = 'build';
+$out_dir = '.';
+@default_files = ('main.tex');
