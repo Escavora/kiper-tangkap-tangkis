@@ -74,7 +74,7 @@ Rincian tugas ada di [`referensi/pembagian-tugas-tim.pdf`](referensi/pembagian-t
 7. Di layar hasil, pilih **Main lagi** (level sama) atau **Selesai** (kembali ke layar cara main) dengan menahan sarung di tombol, klik, atau Enter/Esc.
 
 <p align="center">
-  <img src="docs/report/figures/diagram-alir.jpeg" width="600" alt="Diagram alur permainan: dari layar cara main, tendangan bola, tangkap, tepis, atau gol, sampai layar menang atau kalah">
+  <img src="docs/report/figures/diagram-alir-main.png" width="100%" alt="Diagram alur permainan: dari layar cara main, tendangan bola, tangkap, tepis, atau gol, sampai layar menang atau kalah">
 </p>
 
 > [!TIP]
