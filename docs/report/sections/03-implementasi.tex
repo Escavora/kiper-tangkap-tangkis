@@ -39,11 +39,41 @@ dan bunyinya}
 
 % Elfa
 \subsection{Teriak: Sarung Membesar dan Gema}
-\isi{perhitungan RMS, ambang dan jeda, batas per ronde, rangkaian gema}
+Suara mikrofon dibaca setiap \emph{frame} dengan AnalyserNode sebanyak 2048
+sampel (kurang lebih 43~ms). Dari sampel tersebut dihitung nilai RMS:
+\begin{equation}
+  \mathrm{RMS} = \sqrt{\frac{1}{N}\sum_{i=1}^{N} x_i^2},
+\end{equation}
+dengan $x_i$ adalah nilai sampel ($-1$ sampai $1$) dan $N$ adalah jumlah
+sampel. Pemain dianggap berteriak jika RMS lebih dari 0{,}1. Nilai ambang ini
+diperoleh dari pengujian mikrofon secara langsung. Saat teriakan terdeteksi,
+sarung dan jangkauan tangan diperbesar 1{,}8 kali selama 2~detik. Setelah itu
+ada jeda 1~detik sebelum teriakan baru dihitung, dan setiap ronde hanya
+mendapat tiga kali teriakan.
+
+Selama sarung membesar, suara pemain diberi gema. Sinyal mikrofon dimasukkan ke
+\emph{delay} 0{,}25~detik dengan \emph{feedback} 0{,}45, lalu melewati filter
+\emph{lowpass} 2500~Hz. Dengan pengaturan ini, pantulan suara makin lama makin
+pelan dan nada tingginya berkurang. Gema dinyalakan dan dimatikan dengan
+perubahan volume selama 50~ms supaya tidak terdengar bunyi klik. Suara asli
+mikrofon tidak dikeluarkan ke \emph{speaker}, hanya pantulannya, karena jika
+suara asli ikut keluar akan terjadi dengung.
 
 % Elfa
 \subsection{Peluit Stereo sebagai Petunjuk Arah}
-\isi{\texttt{StereoPannerNode} dan hubungan sasaran bola dengan nilai \emph{pan}}
+Peluit berbunyi 500~ms sebelum bola ditendang. Posisi suaranya di kiri atau
+kanan diatur dengan StereoPannerNode. Nilai \emph{pan} dihitung dari posisi
+sasaran bola:
+\begin{equation}
+  \mathit{pan} = \frac{x_\mathrm{sasaran}}{w} \times 2 - 1,
+\end{equation}
+dengan $w$ adalah lebar layar permainan. Jika sasaran berada di tepi kiri,
+nilai \emph{pan} adalah $-1$, di tengah $0$, dan di tepi kanan $1$. Suara
+peluit dibuat dari osilator bernada 2800~Hz yang frekuensinya dinaikturunkan
+$\pm 180$~Hz sebanyak 28 kali per detik, lalu ditambah sedikit \emph{noise}
+sebagai desis napas. Durasi peluit adalah 0{,}45~detik. Jika sorak gol dari
+bola sebelumnya masih berbunyi, volumenya dikecilkan dulu supaya peluit tetap
+terdengar.
 
 % Romualdus
 \subsection{Gol, Hitung Mundur, dan Hasil Ronde}
@@ -52,8 +82,14 @@ tingkat kesulitan}
 
 % Elfa
 \subsection{Rekam Video Bersuara}
-\isi{penggabungan \emph{stream} kanvas dan audio dengan
-\texttt{MediaRecorder}~\cite{mediarecorder}}
+Semua efek suara dikirim ke satu \emph{gain} utama. Keluaran \emph{gain} ini
+dibagi dua, yaitu ke \emph{speaker} dan ke perekam, sehingga suara di video sama
+dengan yang didengar pemain. Gambar diambil dari kanvas permainan pada
+30~\emph{frame} per detik, lalu digabung dengan suara tadi dan direkam dengan
+MediaRecorder. Format video yang dipakai adalah WebM dengan kodek VP9. 
+Firefox belum mendukung VP9, sehingga di Firefox dipakai VP8. Data 
+rekaman diambil per 1~detik supaya tidak menumpuk di memori saat 
+rekaman panjang. Setelah tombol rekam dihentikan, video bisa langsung diunduh.
 
 % Alief
 \subsection{Tampilan}
