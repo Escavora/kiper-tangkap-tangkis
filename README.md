@@ -34,19 +34,19 @@ Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarun
 
 ## Daftar Isi
 
-- [Anggota Kelompok](#-anggota-kelompok)
-- [Cara Main](#-cara-main)
-- [Menjalankan Secara Lokal](#-menjalankan-secara-lokal)
-- [Fitur dan Efek](#-fitur-dan-efek)
-- [Rancangan Pipeline](#-rancangan-pipeline)
-- [Performa](#-performa)
-- [Logbook](#-logbook)
-- [Keterbatasan](#-keterbatasan)
-- [Bagian yang Dibantu AI](#-bagian-yang-dibantu-ai)
-- [Sumber Aset](#-sumber-aset)
-- [Privasi](#-privasi)
-- [Teknologi](#-teknologi)
-- [Struktur Project](#-struktur-project)
+- [Anggota Kelompok](#anggota-kelompok)
+- [Cara Main](#cara-main)
+- [Menjalankan Secara Lokal](#menjalankan-secara-lokal)
+- [Fitur dan Efek](#fitur-dan-efek)
+- [Rancangan Pipeline](#rancangan-pipeline)
+- [Performa](#performa)
+- [Logbook](#logbook)
+- [Keterbatasan](#keterbatasan)
+- [Bagian yang Dibantu AI](#bagian-yang-dibantu-ai)
+- [Sumber Aset](#sumber-aset)
+- [Privasi](#privasi)
+- [Teknologi](#teknologi)
+- [Struktur Project](#struktur-project)
 
 ## Anggota Kelompok
 
