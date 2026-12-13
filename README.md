@@ -84,15 +84,59 @@ Rincian tugas ada di [`referensi/pembagian-tugas-tim.pdf`](referensi/pembagian-t
 
 Project ini berupa halaman web statis tanpa proses build dan tanpa dependensi yang perlu dipasang. Library MediaPipe dan modelnya dimuat dari internet saat halaman dibuka, jadi tetap butuh koneksi internet.
 
-Webcam dan mikrofon hanya bisa diakses lewat `localhost` atau HTTPS, jadi jalankan lewat server lokal dari folder project:
+### Yang perlu disiapkan
 
-```bash
-# pilih salah satu
-python -m http.server 8000
-npx serve .
-```
+- [Git](https://git-scm.com/downloads) untuk mengambil kode.
+- Salah satu dari [Python 3](https://www.python.org/downloads/) atau [Node.js](https://nodejs.org/) untuk menjalankan server lokal.
+- Browser Chrome atau Edge versi terbaru (disarankan), webcam, dan mikrofon.
 
-Lalu buka `http://localhost:8000` (atau port yang ditampilkan) dan izinkan akses kamera serta mikrofon.
+### Langkah-langkah
+
+1. **Clone repository.** Buka terminal (PowerShell, Command Prompt, atau Terminal), lalu jalankan:
+
+   ```bash
+   git clone https://github.com/Escavora/kiper-tangkap-tangkis.git
+   ```
+
+2. **Masuk ke folder project.** Semua perintah berikutnya dijalankan dari folder ini (folder yang berisi `index.html`).
+
+   ```bash
+   cd kiper-tangkap-tangkis
+   ```
+
+3. **Jalankan server lokal.** Webcam dan mikrofon hanya bisa diakses lewat `localhost` atau HTTPS, jadi `index.html` tidak bisa dibuka langsung dengan klik dua kali. Pilih salah satu:
+
+   Dengan Python:
+
+   ```bash
+   python -m http.server 8000
+   ```
+
+   Jika perintah `python` tidak dikenali, coba `py` (Windows) atau `python3` (macOS/Linux).
+
+   Dengan Node.js:
+
+   ```bash
+   npx serve .
+   ```
+
+   Saat pertama kali, `npx` bisa meminta izin mengunduh paket `serve`. Ketik `y` lalu Enter.
+
+4. **Buka di browser.** Untuk Python, buka `http://localhost:8000`. Untuk `npx serve`, buka alamat yang ditampilkan di terminal (biasanya `http://localhost:3000`).
+
+5. **Izinkan kamera dan mikrofon.** Pilih level, tekan **Mulai**, lalu pilih **Izinkan** pada permintaan akses dari browser. Cara bermain ada di bagian [Cara Main](#cara-main).
+
+6. **Matikan server** dengan menekan `Ctrl + C` di terminal setelah selesai.
+
+Untuk mengambil pembaruan terbaru di lain waktu, jalankan `git pull` dari folder project.
+
+### Jika ada kendala
+
+| Kendala                              | Solusi                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Port 8000 sudah dipakai              | Ganti angka port, misalnya `python -m http.server 8080`, lalu buka `http://localhost:8080`                   |
+| Kamera atau mikrofon tidak aktif     | Periksa izin situs di ikon sebelah kiri alamat browser, tutup aplikasi lain yang memakai kamera, lalu muat ulang |
+| Akses dari perangkat lain lewat IP   | Kamera diblokir pada HTTP selain `localhost`. Gunakan versi yang sudah di-deploy (HTTPS)                     |
 
 ## Fitur dan Efek
 
