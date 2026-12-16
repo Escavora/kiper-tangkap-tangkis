@@ -87,5 +87,3 @@ Bagian: **C, Game & Visual**
 - Kendala:
   - Konflik merge di `05-evaluasi.tex` karena bab itu diedit bersama anggota lain, jadi
     kedua versi isi tabelnya harus disatukan dulu
-- Rencana: menyetel ambang tangkis (`PARRY_MIN_SPEED`) lewat tes langsung dan mengecek
-  ulang angka di laporan sebelum dikumpulkan
