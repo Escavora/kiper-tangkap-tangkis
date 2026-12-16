@@ -165,13 +165,13 @@ Fitur pendukung: pilihan level, kalibrasi tangan, overlay FPS dan latensi, panel
 
 ## Performa
 
-> [!IMPORTANT]
-> **TODO:** isi dari hasil uji. Angka FPS dan latensi terlihat di pojok kiri bawah layar game.
+Diukur dengan merekam satu ronde di tiap laptop, lalu merata-ratakan angka FPS dan latensi yang tampil di pojok kiri bawah layar game.
 
-| Perangkat | Browser | FPS rata-rata | Latensi rata-rata |
-| --------- | ------- | ------------- | ----------------- |
-| _TODO_    | _TODO_  | _TODO_        | _TODO_ ms         |
-| _TODO_    | _TODO_  | _TODO_        | _TODO_ ms         |
+| Perangkat            | Browser        | FPS rata-rata | Latensi rata-rata |
+| -------------------- | -------------- | ------------- | ----------------- |
+| HP Victus 15         | Chrome         | 34,5          | 33,1 ms           |
+| ASUS VivoBook 14 (1) | Microsoft Edge | 21,2          | 51,3 ms           |
+| ASUS VivoBook 14 (2) | Microsoft Edge | 15,5          | 72,6 ms           |
 
 ## Logbook
 
