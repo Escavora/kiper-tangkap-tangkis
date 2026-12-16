@@ -119,23 +119,19 @@ rekaman panjang. Setelah tombol rekam dihentikan, video bisa langsung diunduh.
 % Alief
 \subsection{Tampilan}
 Tampilan permainan ditunjukkan pada Gambar~\ref{fig:tampilan}. HUD digambar
-langsung di kanvas, sehingga ikut masuk ke video rekaman. Bagian atas berisi
-papan skor yang memuat skor terhadap target, jumlah penyelamatan beruntun,
-jumlah kebobolan, dan sisa teriakan. Saat merekam, muncul juga penanda rekam
-beserta durasinya.
+langsung di kanvas sehingga ikut terekam. Bagian atasnya berisi skor terhadap
+target, jumlah penyelamatan beruntun, jumlah kebobolan, sisa teriakan, dan
+penanda rekam saat merekam. Di pojok kiri bawah ditampilkan FPS yang sudah
+dihaluskan serta latensi, yaitu waktu memproses satu \emph{frame} kamera baru
+dari deteksi tangan sampai layar selesai digambar, belum termasuk jeda dari
+kamera dan monitor.
 
-Di pojok kiri bawah ditampilkan FPS dan latensi. FPS dihitung dari selang waktu
-antar\emph{frame}, lalu dihaluskan supaya angkanya mudah dibaca. Latensi adalah
-waktu untuk memproses satu \emph{frame} kamera baru, dari awal deteksi tangan
-sampai layar selesai digambar, sehingga belum termasuk jeda dari kamera dan
-monitor.
-
-Tombol Debug menampilkan titik \emph{landmark}, pusat dan arah tiap tangan,
-keterbukaan, kecepatan, sudut, serta RMS mikrofon. Panel ini kami pakai untuk
-memeriksa deteksi dan menyetel ambang. Jika ruang di kiri dan kanan kanvas cukup
-lebar, muncul dua panel samping yang berisi pengingat gerakan, rekor skor,
-jumlah beruntun, dan riwayat tendangan. Panel samping berupa elemen HTML di luar
-kanvas, sehingga tidak ikut terekam.
+Tombol Debug menampilkan \emph{landmark}, pusat dan arah tiap tangan,
+keterbukaan, kecepatan, sudut, serta RMS mikrofon, yang kami pakai untuk
+memeriksa deteksi dan menyetel ambang. Jika layar cukup lebar, di kiri dan kanan
+kanvas muncul panel berisi pengingat gerakan, rekor skor, jumlah beruntun, dan
+riwayat tendangan. Panel ini berupa elemen HTML di luar kanvas, sehingga tidak
+ikut terekam.
 
 \begin{figure}[htbp]
   \centering
