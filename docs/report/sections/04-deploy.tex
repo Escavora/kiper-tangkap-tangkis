@@ -9,5 +9,11 @@ Aplikasi berupa halaman statis tanpa proses \emph{build}.
   \item Kode sumber: \url{https://github.com/Escavora/kiper-tangkap-tangkis}
 \end{itemize}
 
-\isi{langkah deploy, mengapa harus HTTPS, pemuatan model dari CDN, dan kendala
-yang ditemui}
+Repositori GitHub dihubungkan ke Vercel (utama) dan GitHub Pages (cadangan),
+keduanya di-\emph{deploy} dari \emph{branch} \texttt{main} tanpa proses
+\emph{build}. HTTPS wajib dipakai karena peramban hanya memberikan akses kamera
+dan mikrofon melalui HTTPS atau \texttt{localhost}. Pustaka MediaPipe dimuat dari
+jsDelivr dan modelnya dari server Google, sehingga tidak perlu disimpan di
+repositori, tetapi permainan membutuhkan internet saat dimuat. Kendala yang
+sempat kami temui adalah peramban masih memakai berkas lama dari \emph{cache},
+sehingga perubahan baru belum muncul sebelum dilakukan \emph{hard refresh}.
