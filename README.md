@@ -200,8 +200,21 @@ Riwayat perubahan lengkap ada di [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Bagian yang Dibantu AI
 
-> [!IMPORTANT]
-> **TODO:** tulis sendiri bagian mana saja yang dibantu AI dan bagaimana hasilnya dicek.
+Kami pakai asisten AI selama mengerjakan proyek ini, untuk:
+
+- menulis dan merapikan sebagian kode, mencari bug, dan membuat test
+- menyusun draf laporan, README, dan logbook
+- membuat diagram pipeline dan memotong video main jadi GIF demo
+- membuat gambar sarung, bola, dan gawang (pakai generator gambar AI)
+
+Idenya, aturan mainnya, dan keputusan apa yang masuk atau dibuang tetap dari kami.
+
+Cara kami ngecek hasilnya:
+
+- Logika game dan hitungan tangan dites di Node.js (folder `tests/`).
+- Selebihnya kami mainkan sendiri pakai kamera dan mic, karena banyak masalah baru kelihatan di situ. Contohnya batas volume teriak: di 0,10 ngobrol biasa sudah kebaca teriak, jadi kami naikkan ke 0,15.
+- Angka FPS, latensi, dan uji ketahanan di laporan diambil dari pengujian kami di laptop sungguhan.
+- Draf tulisan kami baca dan revisi dulu, dan klaim teknisnya dicocokkan lagi dengan kode.
 
 ## Sumber Aset
 
