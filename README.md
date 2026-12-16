@@ -12,7 +12,7 @@
 
 Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarung kiper virtual yang mengikuti tangan: buka telapak lalu genggam untuk **menangkap**, atau ayunkan tangan untuk **menepis**. Peluit dari kiri, tengah, atau kanan memberi petunjuk arah tendangan, dan teriakan keras membuat sarung membesar sebentar.
 
-<p><img src="docs/demo.gif" width="480" alt="Demo permainan: bola ditangkap, lolos, lalu ditepis dengan sarung kiper virtual"></p>
+<p><img src="docs/demo.gif" width="480" alt="Demo permainan: layar cara main, hitung mundur, bola ditangkap dan ditepis dengan sarung kiper virtual, sarung membesar saat teriak, lalu layar menang dan kalah"></p>
 
 [![Main Sekarang](https://img.shields.io/badge/Main_Sekarang-Vercel-16a34a?style=for-the-badge&logo=vercel&logoColor=white)](https://kiper-tangkap-tangkis.vercel.app)
 [![Cadangan](https://img.shields.io/badge/Cadangan-GitHub_Pages-24292f?style=for-the-badge&logo=github&logoColor=white)](https://escavora.github.io/kiper-tangkap-tangkis/)
