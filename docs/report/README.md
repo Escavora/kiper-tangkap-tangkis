@@ -1,6 +1,6 @@
 # Laporan Tugas Besar
 
-Sumber LaTeX untuk `report.pdf`, **maksimal 8 halaman**, mengikuti
+Sumber LaTeX untuk `main.pdf` (dikumpulkan dengan nama `report.pdf`), **maksimal 8 halaman**, mengikuti
 [IF ITERA Template](https://www.overleaf.com/latex/templates/if-itera-template/mzszgcxqqxtm)
 oleh Martin Clinton Tosima Manullang (CC BY 4.0). Kop di
 `figures/ifitera-header.png` diambil dari contoh PDF template tersebut.
@@ -10,20 +10,20 @@ oleh Martin Clinton Tosima Manullang (CC BY 4.0). Kop di
 Butuh TeX Live atau MiKTeX (dengan `latexmk` dan `bibtex`). Dari folder ini:
 
 ```bash
-latexmk -pdf report.tex   # hasil: report.pdf
-latexmk -C report.tex     # hapus hasil compile
+latexmk -pdf main.tex   # hasil: main.pdf
+latexmk -C main.tex     # hapus hasil compile
 ```
 
 Kalau lebih dari 8 halaman, muncul peringatan `Laporan lebih dari 8 halaman`.
 
-Kalau muncul `I can't write on file 'report.pdf'`, berkas PDF sedang dikunci
+Kalau muncul `I can't write on file 'main.pdf'`, berkas PDF sedang dikunci
 program lain. Tutup pembaca PDF yang membukanya, lalu compile ulang.
 
 ## Siapa mengisi apa
 
 | Berkas | Isi | Penanggung jawab |
 |--------|-----|------------------|
-| `report.tex` | Identitas laporan | Bersama |
+| `main.tex` | Identitas laporan | Bersama |
 | `sections/01-ide.tex` | Ide | Bersama |
 | `sections/02-rancangan.tex` | Rancangan sistem | Alief |
 | `sections/03-implementasi.tex` | Implementasi tiap efek | Per subbagian (lihat komentar di berkas) |
