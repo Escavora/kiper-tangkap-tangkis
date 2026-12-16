@@ -160,8 +160,15 @@ Fitur pendukung: pilihan level, kalibrasi tangan, overlay FPS dan latensi, panel
   <img src="docs/report/figures/diagram-alur-sistem.jpeg" width="640" alt="Diagram alur sistem: webcam dan mikrofon diproses, diteruskan ke aturan game, lalu menjadi efek visual, suara, dan rekaman">
 </p>
 
-> [!IMPORTANT]
-> **TODO:** tulis alasan rancangan pipeline (ditulis sendiri).
+Semuanya jalan di browser. Tiap frame, game membaca posisi tangan dan volume mic, menghitung apa yang terjadi dengan bolanya, lalu menggambar dan membunyikan hasilnya.
+
+Beberapa hal yang kami pilih, dan alasannya:
+
+- Kami tidak pakai server. Kalau tiap gambar kamera harus dikirim dulu, sarungnya akan telat mengikuti tangan. Lagi pula dengan begini muka dan suara pemain tidak perlu keluar dari laptopnya.
+- Tangan cuma dideteksi kalau ada frame baru dari kamera, karena layar refresh lebih sering daripada kamera. Kalau frame yang sama diproses lagi, laptop kerja dua kali dan tangan terbaca diam, padahal tepisan dideteksi dari kecepatan tangan.
+- `game.js` tidak mengurus suara atau gambar. Dia cuma melaporkan "bola ketangkap" atau "gol", terus `main.js` yang memutar bunyi dan efeknya. Jadi aturan mainnya bisa kami tes di Node.js tanpa menyalakan kamera, dan kami bertiga bisa mengerjakan game, audio, dan vision barengan.
+- Supaya pemain kelihatan berdiri di depan gawang, badannya harus dipisahkan dulu dari background (pakai Selfie Segmenter dari MediaPipe, mirip blur background di Zoom). Proses ini berat, jadi di laptop yang lemot kami jalankan tiap 2 sampai 4 frame atau dimatikan sekalian, biar kontrolnya tetap responsif.
+- Gambar kamera dicerminkan di canvas. Kalau pakai CSS, video rekamannya akan kebalik dari yang dilihat pemain, soalnya rekaman diambil dari canvas.
 
 ## Performa
 
