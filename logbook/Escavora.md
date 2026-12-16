@@ -78,7 +78,15 @@ Bagian: **A, Vision & Integrasi**
     lalu dihapus karena membuat FPS turun drastis (09656fe)
   - Padding kartu cara bermain diperlebar (a8fce17)
   - Tes di localhost (layar 1920 px): panel dan rekor tampil benar
-  - _TODO: catat pekerjaan laporan, diagram, dan README_
+  - Ambang teriakan dinaikkan kembali dari 0,10 ke 0,15 karena obrolan biasa sering
+    terbaca sebagai teriakan (cc1797b)
+  - Laporan: menulis bab Rancangan Sistem (76e662f), subbab Sarung Mengikuti Tangan
+    dan Tampilan (8014f0d, 0e92c88), serta bab Deploy (77ea349)
+  - Laporan: menambah tangkapan layar permainan di subbab Tampilan (0bea705)
+  - Diagram alur sistem: memperbarui ambang teriakan dan menyeragamkan gambar di
+    laporan dan README (8de1f76, 5edfc8f), serta menghapus gambar diagram yang tidak
+    terpakai (9c459a3)
+  - README: mengganti demo GIF dengan cuplikan dari video demo baru (0ac592a)
 - Kendala:
   - Panel samping belum dites di layar sempit/HP dan saat main sungguhan dengan kamera
 - Rencana: tes panel samping di HP dan link Vercel, lalu lanjut diagram alur dan
