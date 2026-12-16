@@ -2,8 +2,33 @@
 \section{Rancangan Sistem}
 \label{sec:rancangan}
 
-\isi{urutan proses tiap \emph{frame}, dari kamera dan mikrofon sampai gambar,
-bunyi, dan rekaman, beserta alasannya. Tulis dengan kata-kata kelompok sendiri.}
+Aplikasi berjalan sepenuhnya di peramban dan digerakkan oleh satu \emph{game
+loop} di \texttt{main.js}. Setiap \emph{frame}, urutan prosesnya sebagai berikut.
+\begin{enumerate}
+  \item Jika ada \emph{frame} baru dari kamera (854$\times$480, 30~fps), Hand
+    Landmarker mendeteksi maksimal dua tangan. Hasilnya diolah pelacak tangan
+    menjadi posisi, ukuran, keterbukaan, sudut, dan kecepatan tiap tangan.
+  \item Volume suara dari mikrofon dibaca sebagai nilai RMS.
+  \item Data tangan dan RMS masuk ke \texttt{game.js}, yang menggerakkan bola,
+    memutuskan tangkap, tepis, atau gol, lalu mengembalikan daftar \emph{event}.
+    Saat kalibrasi, langkah ini diganti dengan pengambilan sampel pose tangan.
+  \item \texttt{main.js} menerjemahkan \emph{event} tersebut menjadi bunyi dan
+    pemicu efek visual.
+  \item Layar digambar dari belakang ke depan: webcam, gawang, badan pemain
+    hasil Selfie Segmenter, bola, sarung, partikel, lalu HUD.
+\end{enumerate}
+Jika tombol rekam aktif, isi kanvas dan suara keluaran direkam bersamaan.
+
+Ada beberapa keputusan di balik urutan ini. Deteksi tangan hanya dijalankan pada
+\emph{frame} kamera yang baru, karena layar lebih cepat daripada kamera dan
+\emph{frame} yang berulang akan terbaca sebagai tangan yang diam. Aturan
+permainan hanya mengeluarkan \emph{event} tanpa memutar bunyi sendiri, sehingga
+\texttt{game.js} dapat diuji terpisah dari audio dan tampilan. Pencerminan
+gambar dilakukan di kanvas, bukan dengan CSS, supaya video rekaman ikut
+tercermin. Selfie Segmenter adalah proses tambahan yang berat, sehingga pada
+perangkat lambat ia hanya dijalankan tiap 2 sampai 4 \emph{frame}, dan dimatikan
+jika rata-rata waktunya lebih dari 150~ms.
+
 Alurnya ada pada Gambar~\ref{fig:pipeline}, dan pembagian modulnya pada
 Tabel~\ref{tab:modul}.
 
