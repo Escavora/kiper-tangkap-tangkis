@@ -1,6 +1,6 @@
 # Laporan Tugas Besar
 
-Sumber LaTeX untuk `main.pdf` (dikumpulkan dengan nama `report.pdf`), **maksimal 8 halaman**, mengikuti
+Sumber LaTeX untuk `report.pdf` (hasil compile `main.pdf` yang di-rename), **maksimal 8 halaman**, mengikuti
 [IF ITERA Template](https://www.overleaf.com/latex/templates/if-itera-template/mzszgcxqqxtm)
 oleh Martin Clinton Tosima Manullang (CC BY 4.0). Kop di
 `figures/ifitera-header.png` diambil dari contoh PDF template tersebut.
