@@ -196,7 +196,7 @@ function gameInZone() {
   const g = G.createGame();
   G.scheduleKick(g, 854, 480);
   assert.equal(G.getGloveBoost(g), 1);
-  assert.equal(G.update(g, [], { rms: 0.05 }, 16).filter((e) => e.type === G.EVENTS.SHOUT).length, 0, 'bicara biasa tidak dihitung');
+  assert.equal(G.update(g, [], { rms: 0.12 }, 16).filter((e) => e.type === G.EVENTS.SHOUT).length, 0, 'bicara biasa tidak dihitung');
   const ev = G.update(g, [], { rms: 0.4 }, 16);
   assert.ok(ev.some((e) => e.type === G.EVENTS.SHOUT));
   assert.equal(g.shoutsLeft, G.SHOUT.MAX_PER_ROUND - 1);

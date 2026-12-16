@@ -4,7 +4,7 @@
  */
 
 /** Batas RMS yang dianggap teriakan (diukur di tests/audio_test.html). */
-export const SHOUT_THRESHOLD = 0.1;
+export const SHOUT_THRESHOLD = 0.15;
 
 /** Jeda minimal antar dua teriakan, dalam ms. */
 export const SHOUT_COOLDOWN_MS = 1000;
