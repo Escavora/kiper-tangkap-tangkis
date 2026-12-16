@@ -155,7 +155,9 @@ Fitur pendukung: pilihan level, kalibrasi tangan, overlay FPS dan latensi, panel
 
 ## Rancangan Pipeline
 
-![Diagram alur sistem: webcam dan mikrofon diproses, diteruskan ke aturan game, lalu menjadi efek visual, suara, dan rekaman](docs/report/figures/diagram-alur-sistem.jpeg)
+<p align="center">
+  <img src="docs/report/figures/diagram-alur-sistem.jpeg" width="640" alt="Diagram alur sistem: webcam dan mikrofon diproses, diteruskan ke aturan game, lalu menjadi efek visual, suara, dan rekaman">
+</p>
 
 > [!IMPORTANT]
 > **TODO:** tulis alasan rancangan pipeline (ditulis sendiri).
