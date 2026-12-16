@@ -206,11 +206,8 @@ Riwayat perubahan lengkap ada di [`CHANGELOG.md`](CHANGELOG.md).
 | Bunyi kalah (`assets/audio/kalah.mp3`)            | ["8-bit Game Over Sound/Tune" oleh EVRetro](https://freesound.org/people/EVRetro/sounds/533034/), diubah ke MP3                                                              | CC0                   |
 | Bunyi tangkap, tepis, peluit, gema, hitung mundur | Dibuat sendiri dengan Web Audio API                                                                                                                                          | –                     |
 | Huruf judul dan HUD (`assets/fonts/`)             | Big Shoulders Display 800, subset latin                                                                                                                                      | SIL Open Font License |
-| Sarung, bola, dan gawang (`assets/sprites/`)      | _TODO: sumber gambar_                                                                                                                                                        | _TODO_                |
+| Sarung, bola, dan gawang (`assets/sprites/`)      | Dibuat dengan generator gambar AI, lalu dipotong dan diperkecil sendiri oleh tim                                                                                                                                                        | Karya tim (hasil AI)  |
 | Library deteksi tangan dan pemotongan orang       | [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) 1.2.3 lewat jsDelivr, model Hand Landmarker dan Selfie Segmenter dari Google | Apache 2.0            |
-
-> [!IMPORTANT]
-> **TODO:** isi sumber dan lisensi gambar sarung, bola, dan gawang (Romualdus).
 
 ## Privasi
 
