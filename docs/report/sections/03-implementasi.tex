@@ -59,8 +59,45 @@ tidak terhitung sebagai ayunan tepisan.
 
 % Romualdus
 \subsection{Tangkap dan Tepis}
-\isi{syarat tiap gerakan beserta ambangnya, zona tangkap, pantulan, partikel,
-dan bunyinya}
+Bola hanya bisa dihentikan saat berada di zona tangkap, yaitu ketika skala
+bola antara 0{,}8 dan 1{,}0, atau seperempat terakhir lintasannya. Sebuah
+tangan dihitung mengenai bola jika jarak pusat telapaknya ke bola tidak lebih
+dari
+\begin{equation}
+  r = 2{,}0\,s + 24~\mathrm{piksel},
+\end{equation}
+dengan $s$ ukuran tangan seperti pada subbab sebelumnya. Saat \emph{power-up}
+teriakan aktif, $r$ dikalikan 1{,}8.
+
+Ada dua gerakan yang menyelamatkan gawang, dan tangkapan diperiksa lebih dulu:
+\begin{itemize}
+  \item \textbf{Tangkap} (skor $+3$): telapak terbuka dekat bola lalu menggenggam
+    dalam 300~ms, atau dua tangan mengapit bola sehingga posisi $x$ bola berada
+    di antara keduanya. Terbuka atau tidaknya tangan memakai ambang keterbukaan
+    hasil kalibrasi.
+  \item \textbf{Tepis} (skor $+1$): jika tidak ada tangkapan, tangan tercepat
+    di dekat bola dengan kecepatan sedikitnya 0{,}12 ukuran tangan per
+    \emph{frame} kamera menepis bola. Ambang ini sengaja rendah karena ayunan
+    yang terlalu cepat membuat gambar tangan buram sehingga \emph{landmark}
+    hilang dan kecepatan tinggi tidak sempat terbaca.
+\end{itemize}
+
+Pada tepisan, bola terpental searah ayunan tangan dengan kecepatan
+700~piksel per detik selama 500~ms. Jika tangan hampir diam, bola didorong
+menjauh dari telapak. Tendangan dianggap selesai setelah bola selesai
+memantul, sedangkan tangkapan menyelesaikan tendangan seketika.
+
+Setiap penyelamatan disertai efek visual dan bunyi. Pada tangkapan, bola
+tertarik masuk lalu menempel di sarung selama 650~ms, muncul gelombang cincin
+di tiap sarung yang memegang, percikan putih dan kuning ke segala arah, tulisan
+``DITANGKAP!'' beserta poinnya, dan layar bergetar sebentar (180~ms). Pada
+tepisan, percikan berwarna rumput melesat searah pantulan dan muncul tulisan
+``DITEPIS!''. Bunyi keduanya dibuat dengan Web Audio API tanpa berkas suara:
+tangkapan berupa \emph{noise} lolos-pita 1200~Hz dan lolos-rendah 600~Hz
+ditambah ``tok'' nada rendah yang turun dari 240 ke 70~Hz, sedangkan tepisan
+berupa \emph{noise} lolos-tinggi 2000~Hz sepanjang 80~ms yang terdengar seperti
+\emph{plak}. Getaran layar tidak dijalankan jika pengguna mengaktifkan
+pengaturan \emph{reduced motion} pada perangkatnya.
 
 % Elfa
 \subsection{Teriak: Sarung Membesar dan Gema}
@@ -102,8 +139,56 @@ terdengar.
 
 % Romualdus
 \subsection{Gol, Hitung Mundur, dan Hasil Ronde}
-\isi{getaran jaring dan layar, sorak, hitung mundur, syarat menang dan kalah,
-tingkat kesulitan}
+Bola yang sampai ke bidang gawang tanpa dihentikan dihitung sebagai gol
+kebobolan. Jumlah kebobolan bertambah satu dan hitungan penyelamatan
+beruntun kembali ke nol. Efeknya: layar bergoyang 600~ms dengan simpangan
+paling besar 14~piksel, jaring bergetar 900~ms dengan simpangan paling besar
+10~piksel, dan terdengar sorak penonton dari berkas \texttt{sorak\_gol.mp3}
+yang dipotong paling lama 3~detik dengan \emph{fade}.
+
+Tiap ronde dimulai dengan hitung mundur 3, 2, 1 (masing-masing 1~detik) lalu
+tulisan ``MULAI!'' selama 0{,}6~detik. Tiap angka disertai bunyi bip, dan bip
+``MULAI!'' dibedakan. Tendangan pertama baru dijadwalkan setelah hitung mundur,
+sehingga pemain sempat berdiri di posisi dan mengangkat tangan.
+
+Ronde berakhir ketika salah satu syarat terpenuhi:
+\begin{itemize}
+  \item \textbf{Menang}: skor mencapai 20, atau pemain menahan bola 5 kali
+    berturut-turut tanpa kebobolan, mana yang lebih dulu tercapai.
+  \item \textbf{Kalah}: kebobolan 3 kali.
+\end{itemize}
+Layar hasil muncul 1{,}2~detik setelah bola terakhir agar animasi dan bunyinya
+selesai lebih dulu. Layar menang menampilkan kilat putih, sinar berputar,
+kembang api, dan hujan \emph{confetti} dengan bunyi \texttt{menang.mp3}.
+Layar kalah menampilkan kilat merah, tepi layar merah gelap yang berdenyut
+seperti detak jantung, dan hujan rintik dengan bunyi \texttt{kalah.mp3}.
+Pemain lalu memilih tombol MAIN LAGI atau SELESAI dengan menahan sarung di atas
+tombol.
+
+Tingkat kesulitan dipilih sebelum bermain dan mengatur kecepatan bola,
+jeda sebelum tendangan, serta peluang bola berbelok. Belokan terjadi sekali
+di tengah lintasan (pada 35--55\% perjalanan bola) dan selalu ke sisi seberang
+sasaran awal. Tabel~\ref{tab:level} merangkum ketiga level.
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \captionsetup{hypcap=false}
+  \captionof{table}{Tingkat kesulitan}
+  \label{tab:level}
+  \begin{tabularx}{\linewidth}{lcccc}
+    \toprule
+    Level & Bola terbang (ms) & Jeda tendangan (ms) & Peluang belok & Jauh belok \\
+    \midrule
+    Easy & 1500--2300 & 1500--3500 & 15\% & 15\% lebar layar \\
+    Medium & 1100--1700 & 1200--2800 & 40\% & 20\% lebar layar \\
+    Hard & 800--1200 & 1000--2000 & 80\% & 35\% lebar layar \\
+    \bottomrule
+  \end{tabularx}
+\end{minipage}
+
+Karena zona tangkap hanya seperempat terakhir lintasan, waktu bereaksi pemain
+sekitar 375~ms pada bola tercepat di level Easy dan hanya sekitar 200~ms pada
+bola tercepat di level Hard.
 
 % Elfa
 \subsection{Rekam Video Bersuara}
