@@ -74,6 +74,17 @@ Bagian: **C, Game & Visual**
 
 ## Minggu 4 (10 Des – 16 Des)
 
-- Dikerjakan: _TODO_
-- Kendala: _TODO_
-- Rencana: _TODO_
+- Dikerjakan:
+  - Laporan: menulis subbab Tangkap dan Tepis (zona tangkap, jangkauan tangan, syarat
+    tangkap dan tepis beserta ambangnya, pantulan, efek dan bunyi) dan subbab Gol,
+    Hitung Mundur, dan Hasil Ronde (efek gol, hitung mundur, syarat menang dan kalah,
+    layar hasil, tabel tingkat kesulitan) dengan angka dari `game.js` (ea1dce9)
+  - Laporan: menggabungkan hasil uji dari teman ke bab Evaluasi dan menyelesaikan
+    konflik merge di `05-evaluasi.tex` (fa6878d)
+  - Membangun ulang `main.pdf` setelah perubahan laporan (eb2a282)
+- Kendala:
+  - Konflik merge di `05-evaluasi.tex` karena bab itu diedit bersama anggota lain, jadi
+    kedua versi isi tabelnya harus disatukan dulu
+- Rencana: mengisi sumber dan lisensi sprite sarung, bola, dan gawang di README, menyetel
+  ambang tangkis (`PARRY_MIN_SPEED`) lewat tes langsung, dan mengecek ulang angka di
+  laporan sebelum dikumpulkan
