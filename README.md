@@ -183,13 +183,12 @@ Riwayat perubahan lengkap ada di [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Keterbatasan
 
-> [!IMPORTANT]
-> **TODO:** cek dan lengkapi draf di bawah, lalu hapus kotak ini.
-
 - Deteksi tangan memakai satu titik di tengah telapak, dan ayunan yang terlalu cepat membuat gambar tangan buram sehingga posisi tangan bisa hilang sesaat.
+- Deteksi tangan menurun kalau pemain membelakangi lampu atau berdiri sekitar 2 m dari kamera. Hasil terbaik di ruangan terang dengan jarak sekitar 1 m.
+- Performa bergantung pada laptop. Di tiga laptop yang diuji, FPS rata-ratanya 15,5 sampai 34,5.
 - Library dan model MediaPipe dimuat dari internet, jadi game tidak bisa dimainkan tanpa koneksi.
 - Arah peluit paling jelas terdengar dengan headphone. Di speaker laptop yang kiri-kanannya berdekatan, beda kiri, tengah, dan kanan kurang terasa.
-- Peluit mengikuti sasaran awal bola. Di level Medium dan Hard bola bisa berbelok, sehingga arah peluit tidak selalu sama dengan arah akhir bola.
+- Peluit mengikuti sasaran awal bola. Bola bisa berbelok di tengah lintasan (paling sering di level Hard), sehingga arah peluit tidak selalu sama dengan arah akhir bola.
 - Rekaman `.webm` dari Chrome tidak menyimpan durasi, jadi videonya tidak bisa digeser (seek) di beberapa pemutar.
 
 ## Bagian yang Dibantu AI
