@@ -82,9 +82,10 @@ Bagian: **C, Game & Visual**
   - Laporan: menggabungkan hasil uji dari teman ke bab Evaluasi dan menyelesaikan
     konflik merge di `05-evaluasi.tex` (fa6878d)
   - Membangun ulang `main.pdf` setelah perubahan laporan (eb2a282)
+  - README: mengisi sumber dan lisensi sprite sarung, bola, dan gawang di tabel Sumber
+    Aset (dibuat dengan generator gambar AI, lalu dipotong dan diperkecil sendiri)
 - Kendala:
   - Konflik merge di `05-evaluasi.tex` karena bab itu diedit bersama anggota lain, jadi
     kedua versi isi tabelnya harus disatukan dulu
-- Rencana: mengisi sumber dan lisensi sprite sarung, bola, dan gawang di README, menyetel
-  ambang tangkis (`PARRY_MIN_SPEED`) lewat tes langsung, dan mengecek ulang angka di
-  laporan sebelum dikumpulkan
+- Rencana: menyetel ambang tangkis (`PARRY_MIN_SPEED`) lewat tes langsung dan mengecek
+  ulang angka di laporan sebelum dikumpulkan
