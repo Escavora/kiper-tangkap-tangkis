@@ -19,25 +19,41 @@
 \end{table}
 
 \subsection{Ketahanan}
-\isi{pembahasan Tabel~\ref{tab:ketahanan}: kondisi mana yang gagal dan
-penyebabnya. Cara menilai harus sama untuk semua baris, mis. jumlah selamat
-dari 10 tendangan.}
+Uji ketahanan dilakukan dengan mengubah satu faktor setiap kali, yaitu cahaya
+dan jarak pemain ke kamera. Setiap kondisi dinilai dari jumlah bola yang
+berhasil ditahan, baik ditangkap maupun ditepis. Hasilnya ada pada
+Tabel~\ref{tab:ketahanan}.
+
+Kondisi terang, redup, dan jarak 1 m memberi hasil paling baik, yaitu 7 sampai
+8 bola tertahan dari 10 tendangan. FPS di semua kondisi tetap di kisaran 19
+sampai 21, jadi kegagalan tidak disebabkan oleh game yang melambat. Dua kondisi
+yang gagal adalah membelakangi lampu dan jarak 2 m, masing-masing hanya 2 dari
+5 tendangan. Saat membelakangi lampu, tangan menjadi gelap sehingga MediaPipe
+telat mengenali posisinya. Pada jarak 2 m, tangan terlihat terlalu kecil di
+kamera sehingga deteksi kurang stabil dan sarung yang digambar juga mengecil.
+Jarak 0,5 m masih bisa dipakai, tetapi tangan mudah keluar dari layar saat bola
+datang ke pojok. Karena itu pemain disarankan bermain di ruangan terang dengan
+jarak sekitar 1 m dari kamera.
 
 \begin{table}[htbp]
   \centering
   \caption{Uji ketahanan}
   \label{tab:ketahanan}
+  \small
   \begin{tabularx}{\linewidth}{llccL}
     \toprule
     Faktor & Kondisi & FPS & Berhasil & Pengamatan \\
     \midrule
-    \multirow{3}{*}{Cahaya} & Terang & \isi{n} & \isi{n/10} & \isi{catatan} \\
-      & Redup & \isi{n} & \isi{n/10} & \isi{catatan} \\
-      & Membelakangi lampu & \isi{n} & \isi{n/10} & \isi{catatan} \\
+    \multirow{3}{*}{Cahaya} & Terang & 21,2 & 8/10 & Tangan terlihat jelas dan sarung selalu mengikuti gerakan. Bola yang lolos karena pemain kurang cepat bergerak, bukan karena tangan tidak terdeteksi \\
+      & Redup & 20,0 & 7/10 & Gambar kamera lebih gelap, tetapi tangan masih terdeteksi dengan baik. Hasilnya hampir sama dengan kondisi terang \\
+      & Membelakangi lampu & 19,3 & 2/5* & Badan dan tangan jadi gelap karena cahaya datang dari belakang. Sarung sering telat mengikuti tangan sehingga banyak bola lolos \\
     \midrule
-    \multirow{3}{*}{Jarak} & 0,5 m & \isi{n} & \isi{n/10} & \isi{catatan} \\
-      & 1 m & \isi{n} & \isi{n/10} & \isi{catatan} \\
-      & 2 m & \isi{n} & \isi{n/10} & \isi{catatan} \\
+    \multirow{3}{*}{Jarak} & 0,5 m & 20,3 & 7/10 & Tangan terlihat besar sehingga sarung ikut besar dan bola lebih mudah kena. Tangan sering keluar layar saat bola datang ke pojok \\
+      & 1 m & 20,8 & 8/10 & Jarak paling pas. Tangan cukup besar untuk dideteksi dan bisa bergerak bebas tanpa keluar layar \\
+      & 2 m & 18,9 & 2/5* & Tangan terlihat kecil di kamera sehingga deteksi kurang stabil dan sarung juga kecil. Bola lebih susah ditangkap \\
     \bottomrule
   \end{tabularx}
+
+  \vspace{2pt}
+  \raggedright\footnotesize *Diuji dengan 5 tendangan.
 \end{table}
