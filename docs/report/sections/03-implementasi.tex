@@ -29,8 +29,33 @@ Tabel~\ref{tab:efek} merangkum pemicu dan efeknya.
 
 % Alief
 \subsection{Sarung Mengikuti Tangan}
-\isi{landmark yang dipakai, posisi, keterbukaan, sudut, penghalusan, tangan
-hilang sesaat, dan kalibrasi}
+Dari 21 \emph{landmark} tiap tangan, posisi sarung diambil dari pusat telapak,
+yaitu rata-rata titik pergelangan (0) dan pangkal jari telunjuk, tengah, serta
+kelingking (5, 9, 17). Koordinat $x$ dicerminkan supaya sarung bergerak searah
+dengan tangan di layar. Ukuran sarung mengikuti jarak $s$ dari titik 0 ke 9,
+sehingga sarung membesar saat tangan mendekati kamera, dan sudutnya mengikuti
+arah garis dari titik 0 ke 9.
+
+Gambar sarung terbuka atau mengepal dipilih dari nilai keterbukaan, yaitu
+rata-rata jarak keempat ujung jari $p_i$ ($i = 8, 12, 16, 20$) ke pusat telapak
+$c$, dibagi ukuran tangan:
+\begin{equation}
+  \mathit{keterbukaan} = \frac{1}{4s}\sum_{i} \| p_i - c \|.
+\end{equation}
+Karena dibagi $s$, nilainya tidak banyak terpengaruh oleh jarak tangan ke kamera.
+Tangan dianggap terbuka jika nilainya lebih dari 0{,}6. Ambang ini dapat
+disesuaikan dengan tombol kalibrasi: pemain menahan pose telapak terbuka lalu
+kepalan masing-masing 2{,}5~detik (0{,}7~detik pertama dibuang), dan ambang baru
+adalah titik tengah antara median kedua pose.
+
+Posisi mentah dari model sedikit bergetar, sehingga dihaluskan dengan
+\emph{exponential moving average}:
+\begin{equation}
+  c_t = c_{t-1} + \alpha\,(c_\mathrm{mentah} - c_{t-1}), \qquad \alpha = 0{,}5.
+\end{equation}
+Jika tangan tidak terdeteksi, posisi terakhirnya ditahan paling lama dua
+\emph{frame} kamera dengan kecepatan nol, sehingga sarung tidak berkedip dan
+tidak terhitung sebagai ayunan tepisan.
 
 % Romualdus
 \subsection{Tangkap dan Tepis}
@@ -93,7 +118,24 @@ rekaman panjang. Setelah tombol rekam dihentikan, video bisa langsung diunduh.
 
 % Alief
 \subsection{Tampilan}
-\isi{HUD, FPS dan latensi, panel debug, panel samping}
+Tampilan permainan ditunjukkan pada Gambar~\ref{fig:tampilan}. HUD digambar
+langsung di kanvas, sehingga ikut masuk ke video rekaman. Bagian atas berisi
+papan skor yang memuat skor terhadap target, jumlah penyelamatan beruntun,
+jumlah kebobolan, dan sisa teriakan. Saat merekam, muncul juga penanda rekam
+beserta durasinya.
+
+Di pojok kiri bawah ditampilkan FPS dan latensi. FPS dihitung dari selang waktu
+antar\emph{frame}, lalu dihaluskan supaya angkanya mudah dibaca. Latensi adalah
+waktu untuk memproses satu \emph{frame} kamera baru, dari awal deteksi tangan
+sampai layar selesai digambar, sehingga belum termasuk jeda dari kamera dan
+monitor.
+
+Tombol Debug menampilkan titik \emph{landmark}, pusat dan arah tiap tangan,
+keterbukaan, kecepatan, sudut, serta RMS mikrofon. Panel ini kami pakai untuk
+memeriksa deteksi dan menyetel ambang. Jika ruang di kiri dan kanan kanvas cukup
+lebar, muncul dua panel samping yang berisi pengingat gerakan, rekor skor,
+jumlah beruntun, dan riwayat tendangan. Panel samping berupa elemen HTML di luar
+kanvas, sehingga tidak ikut terekam.
 
 \begin{figure}[htbp]
   \centering
