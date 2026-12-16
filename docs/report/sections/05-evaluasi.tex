@@ -3,7 +3,19 @@
 \label{sec:evaluasi}
 
 \subsection{FPS dan Latensi}
-\isi{cara mengukur dan pembahasan hasil pada Tabel~\ref{tab:performa}}
+FPS dan latensi diukur di tiga laptop anggota tim dengan cara yang sama. Di tiap
+laptop, kami merekam satu ronde permainan dengan fitur rekam aplikasi, lalu
+mencatat angka FPS dan latensi yang tampil di HUD dan merata-ratakannya.
+Hasilnya ada pada Tabel~\ref{tab:performa}.
+
+HP Victus 15 memberi hasil terbaik dengan 34{,}5~FPS dan latensi 33{,}1~ms,
+disusul dua ASUS VivoBook 14 dengan 21{,}2~FPS (51{,}3~ms) dan 15{,}5~FPS
+(72{,}6~ms). Urutannya konsisten: makin tinggi latensi, makin rendah FPS. Ini
+wajar karena deteksi tangan berjalan di perangkat pemain, sehingga makin lama
+satu \emph{frame} diproses, makin sedikit \emph{frame} yang selesai tiap detik.
+Performa aplikasi karena itu bergantung pada kemampuan laptop. Dua VivoBook 14
+pun hasilnya berbeda, tetapi kami tidak mengisolasi penyebabnya, yang bisa
+berasal dari varian CPU dan GPU, mode daya, atau kondisi cahaya saat diuji.
 
 \begin{table}[htbp]
   \centering
@@ -14,13 +26,15 @@
     Perangkat & Peramban & FPS rata-rata & Latensi (ms) \\
     \midrule
     HP Victus 15 & Chrome & 34,5 & 33,1 \\
+    ASUS VivoBook 14 (1) & Microsoft Edge & 21,2 & 51,3 \\
+    ASUS VivoBook 14 (2) & Microsoft Edge & 15,5 & 72,6 \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \subsection{Ketahanan}
-Uji ketahanan dilakukan dengan mengubah satu faktor setiap kali, yaitu cahaya
-dan jarak pemain ke kamera. Setiap kondisi dinilai dari jumlah bola yang
+Uji ketahanan dilakukan di satu laptop, yaitu ASUS VivoBook 14 (1), dengan
+mengubah satu faktor setiap kali, yaitu cahaya dan jarak pemain ke kamera. Setiap kondisi dinilai dari jumlah bola yang
 berhasil ditahan, baik ditangkap maupun ditepis. Hasilnya ada pada
 Tabel~\ref{tab:ketahanan}.
 
