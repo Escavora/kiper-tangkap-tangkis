@@ -16,6 +16,7 @@ Game kiper di browser yang memakai webcam dan mikrofon. Hadang bola dengan sarun
 
 [![Main Sekarang](https://img.shields.io/badge/Main_Sekarang-Vercel-16a34a?style=for-the-badge&logo=vercel&logoColor=white)](https://kiper-tangkap-tangkis.vercel.app)
 [![Cadangan](https://img.shields.io/badge/Cadangan-GitHub_Pages-24292f?style=for-the-badge&logo=github&logoColor=white)](https://escavora.github.io/kiper-tangkap-tangkis/)
+[![Video Demo](https://img.shields.io/badge/Video_Demo-Google_Drive-dc2626?style=for-the-badge&logo=googledrive&logoColor=white)](https://drive.google.com/file/d/1EZCFB5j3YfBOlNsRtDOvRazgQA8UgTex/view?usp=drivesdk)
 
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=flat-square&logo=mediapipe&logoColor=white)
