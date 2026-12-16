@@ -10,8 +10,8 @@ oleh Martin Clinton Tosima Manullang (CC BY 4.0). Kop di
 Butuh TeX Live atau MiKTeX (dengan `latexmk` dan `bibtex`). Dari folder ini:
 
 ```bash
-latexmk        # hasil: report.pdf
-latexmk -C     # hapus hasil compile
+latexmk -pdf report.tex   # hasil: report.pdf
+latexmk -C report.tex     # hapus hasil compile
 ```
 
 Kalau lebih dari 8 halaman, muncul peringatan `Laporan lebih dari 8 halaman`.
@@ -23,7 +23,7 @@ program lain. Tutup pembaca PDF yang membukanya, lalu compile ulang.
 
 | Berkas | Isi | Penanggung jawab |
 |--------|-----|------------------|
-| `main.tex` | Identitas laporan | Bersama |
+| `report.tex` | Identitas laporan | Bersama |
 | `sections/01-ide.tex` | Ide | Bersama |
 | `sections/02-rancangan.tex` | Rancangan sistem | Alief |
 | `sections/03-implementasi.tex` | Implementasi tiap efek | Per subbagian (lihat komentar di berkas) |

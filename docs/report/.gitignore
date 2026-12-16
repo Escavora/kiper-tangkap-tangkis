@@ -1,4 +1,4 @@
-# Berkas bantu LaTeX. Editor seperti LaTeX Workshop menulisnya di sini, bukan di build/.
+# Berkas bantu LaTeX.
 *.aux
 *.bbl
 *.bcf
